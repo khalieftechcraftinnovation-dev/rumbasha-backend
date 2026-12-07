@@ -35,6 +35,19 @@ func NewDropdownHandler(dropdownService *dropdownservice.DropdownService) *Dropd
 //	/api/v1/dropdowns/subject_field?subject_id=...&grade_id=...
 //
 // data = daftar pilihan aktif, urut sesuai sort_order. Lihat dropdowndto.DropdownQuery untuk filter.
+// @Summary List dropdowns
+// @Tags Dropdowns
+// @Produce json
+// @Security BearerAuth
+// @Param type path string true "Path identifier"
+// @Param query query dropdowndto.DropdownQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /dropdowns/{type} [get]
 func (h *DropdownHandler) List(c *gin.Context) {
 	var query dropdowndto.DropdownQuery
 	if err := c.ShouldBindQuery(&query); err != nil {

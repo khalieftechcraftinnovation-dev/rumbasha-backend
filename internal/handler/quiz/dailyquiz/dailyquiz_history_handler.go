@@ -12,6 +12,18 @@ import (
 
 // History menangani GET /api/v1/student/daily-quizzes: riwayat Daily Quiz siswa (materi, level,
 // waktu, nilai, point), terbaru dulu.
+// @Summary Get daily quiz history
+// @Description riwayat Daily Quiz siswa
+// @Tags Daily Quiz
+// @Produce json
+// @Security BearerAuth
+// @Param query query dailyquizdto.HistoryQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /student/daily-quizzes [get]
 func (h *DailyQuizHandler) History(c *gin.Context) {
 	var q dailyquizdto.HistoryQuery
 	if err := c.ShouldBindQuery(&q); err != nil {
@@ -29,6 +41,18 @@ func (h *DailyQuizHandler) History(c *gin.Context) {
 
 // HistoryStats menangani GET /api/v1/student/daily-quizzes/stats: rata-rata nilai & jumlah quiz,
 // point, dan peringkat (bulan ini + sepanjang waktu).
+// @Summary Get daily quiz history statistics
+// @Description statistik (bulan ini + semua waktu)
+// @Tags Daily Quiz
+// @Produce json
+// @Security BearerAuth
+// @Param query query dailyquizdto.HistoryStatsQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /student/daily-quizzes/stats [get]
 func (h *DailyQuizHandler) HistoryStats(c *gin.Context) {
 	var q dailyquizdto.HistoryStatsQuery
 	if err := c.ShouldBindQuery(&q); err != nil {

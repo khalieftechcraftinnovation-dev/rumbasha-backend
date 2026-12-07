@@ -32,6 +32,17 @@ func NewCoinHandler(service *coinservice.CoinService) *CoinHandler {
 
 // ListPackages menangani GET /api/v1/coin-packages. Siswa: hanya paket aktif (tab "Isi coin"), tanpa
 // data admin. Admin & super admin: semua paket (filter status, search nama).
+// @Summary List coin packages
+// @Tags Coin & Billing
+// @Produce json
+// @Security BearerAuth
+// @Param query query coindto.ListPackagesQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /coin-packages [get]
 func (h *CoinHandler) ListPackages(c *gin.Context) {
 	var q coindto.ListPackagesQuery
 	if err := c.ShouldBindQuery(&q); err != nil {
@@ -52,6 +63,17 @@ func (h *CoinHandler) ListPackages(c *gin.Context) {
 }
 
 // GetPackage menangani GET /api/v1/coin-packages/:id (admin & super admin).
+// @Summary Get coin package
+// @Tags Coin & Billing
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /coin-packages/{id} [get]
 func (h *CoinHandler) GetPackage(c *gin.Context) {
 	p, err := h.service.GetPackage(c.Request.Context(), c.Param("id"))
 	if err != nil {
@@ -62,6 +84,18 @@ func (h *CoinHandler) GetPackage(c *gin.Context) {
 }
 
 // CreatePackage menangani POST /api/v1/coin-packages (admin & super admin).
+// @Summary Create coin package
+// @Tags Coin & Billing
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body coindto.PackageRequest true "Request payload"
+// @Success 201 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /coin-packages [post]
 func (h *CoinHandler) CreatePackage(c *gin.Context) {
 	var req coindto.PackageRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -77,6 +111,20 @@ func (h *CoinHandler) CreatePackage(c *gin.Context) {
 }
 
 // UpdatePackage menangani PUT /api/v1/coin-packages/:id (admin & super admin, ganti penuh).
+// @Summary Update coin package
+// @Tags Coin & Billing
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Param request body coindto.PackageRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /coin-packages/{id} [put]
 func (h *CoinHandler) UpdatePackage(c *gin.Context) {
 	var req coindto.PackageRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -92,6 +140,19 @@ func (h *CoinHandler) UpdatePackage(c *gin.Context) {
 }
 
 // DeletePackages menangani DELETE /api/v1/coin-packages, body {"ids": [...]} (soft delete).
+// @Summary Delete coin packages
+// @Description body {"ids": [...]}, soft delete
+// @Tags Coin & Billing
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body coindto.DeletePackagesRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /coin-packages [delete]
 func (h *CoinHandler) DeletePackages(c *gin.Context) {
 	var req coindto.DeletePackagesRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -107,6 +168,18 @@ func (h *CoinHandler) DeletePackages(c *gin.Context) {
 }
 
 // TopUp menangani POST /api/v1/coin-topups: admin menambah coin banyak siswa sekaligus sesuai 1 paket.
+// @Summary Top up student coins
+// @Tags Coin & Billing
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body coindto.TopUpRequest true "Request payload"
+// @Success 201 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /coin-topups [post]
 func (h *CoinHandler) TopUp(c *gin.Context) {
 	var req coindto.TopUpRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -123,12 +196,30 @@ func (h *CoinHandler) TopUp(c *gin.Context) {
 
 // MyHistory menangani GET /api/v1/student/coin-transactions: saldo, jatah Daily Quiz hari ini, dan
 // riwayat coin milik siswa yang login.
+// @Summary Get my coin transaction history
+// @Tags Coin & Billing
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Router /student/coin-transactions [get]
 func (h *CoinHandler) MyHistory(c *gin.Context) {
 	h.history(c, middleware.GetUserID(c), true)
 }
 
 // StudentHistory menangani GET /api/v1/students/:id/coin-transactions: riwayat coin 1 siswa untuk
 // admin & super admin.
+// @Summary Get student coin transaction history
+// @Tags Coin & Billing
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Router /students/{id}/coin-transactions [get]
 func (h *CoinHandler) StudentHistory(c *gin.Context) {
 	h.history(c, c.Param("id"), false)
 }

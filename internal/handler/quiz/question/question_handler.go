@@ -34,6 +34,18 @@ func NewQuestionHandler(questionService *questionservice.QuestionService) *Quest
 // Create menangani POST /api/v1/questions: membuat 1 atau banyak soal (maks 100) dengan 1 tipe.
 // Hanya admin & super admin (diatur di router).
 // data = daftar soal yang dibuat, urut sesuai urutan di request.
+// @Summary Create questions
+// @Tags Question Bank
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body questiondto.CreateQuestionsRequest true "Request payload"
+// @Success 201 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /questions [post]
 func (h *QuestionHandler) Create(c *gin.Context) {
 	var req questiondto.CreateQuestionsRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -56,6 +68,18 @@ func (h *QuestionHandler) Create(c *gin.Context) {
 
 // List menangani GET /api/v1/questions: list Bank Soal dengan filter, pencarian & pagination.
 // Urut terbaru dulu. Query string lihat questiondto.ListQuestionsQuery.
+// @Summary List questions
+// @Description list Bank Soal: filter, search, pagination
+// @Tags Question Bank
+// @Produce json
+// @Security BearerAuth
+// @Param query query questiondto.ListQuestionsQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /questions [get]
 func (h *QuestionHandler) List(c *gin.Context) {
 	var query questiondto.ListQuestionsQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
@@ -79,6 +103,18 @@ func (h *QuestionHandler) List(c *gin.Context) {
 // CountByType menangani GET /api/v1/questions/type-counts: jumlah soal per tipe untuk tab Bank Soal.
 // Query string sama dengan List (search, difficulty, hierarki); type & page/per_page diabaikan,
 // jadi FE bisa mengirim query string yang sama persis dengan request list.
+// @Summary Get question counts by type
+// @Description jumlah soal per tipe (tab Bank Soal)
+// @Tags Question Bank
+// @Produce json
+// @Security BearerAuth
+// @Param query query questiondto.ListQuestionsQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /questions/type-counts [get]
 func (h *QuestionHandler) CountByType(c *gin.Context) {
 	var query questiondto.ListQuestionsQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
@@ -97,6 +133,17 @@ func (h *QuestionHandler) CountByType(c *gin.Context) {
 
 // GetDetail menangani GET /api/v1/questions/:id: detail 1 soal termasuk kunci jawaban & pembahasan.
 // Hanya admin & super admin (diatur di router), karena berisi kunci jawaban.
+// @Summary Get question details
+// @Tags Question Bank
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /questions/{id} [get]
 func (h *QuestionHandler) GetDetail(c *gin.Context) {
 	detail, err := h.questionService.GetDetail(c.Request.Context(), c.Param("id"))
 	if err != nil {
@@ -109,6 +156,21 @@ func (h *QuestionHandler) GetDetail(c *gin.Context) {
 
 // Update menangani PUT /api/v1/questions/:id: ganti seluruh isi 1 soal.
 // Body = 1 soal (bentuk sama dengan item create) + "type" wajib. Response = detail terbaru.
+// @Summary Update question
+// @Description ubah 1 soal (ganti penuh)
+// @Tags Question Bank
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Param request body questiondto.CreateQuestionRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /questions/{id} [put]
 func (h *QuestionHandler) Update(c *gin.Context) {
 	var req questiondto.CreateQuestionRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -127,6 +189,19 @@ func (h *QuestionHandler) Update(c *gin.Context) {
 
 // Delete menangani DELETE /api/v1/questions: soft delete 1 sampai 100 soal sekaligus.
 // Body: {"ids": ["...", "..."]}.
+// @Summary Delete questions
+// @Description hapus banyak soal (soft delete), body {"ids": [...]}
+// @Tags Question Bank
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body questiondto.DeleteQuestionsRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /questions [delete]
 func (h *QuestionHandler) Delete(c *gin.Context) {
 	var req questiondto.DeleteQuestionsRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -154,6 +229,19 @@ const maxExcelFileSize = 5 << 20
 // Hanya MENGECEK isi file Excel, tidak menyimpan. Kalau valid, data berisi soal-soal
 // yang siap dikirim ke POST /api/v1/questions. Kalau ada error, 422 berisi SEMUA error
 // lengkap dengan baris & kolom Excel-nya.
+// @Summary Validate Excel import file
+// @Description cek file Excel (tidak menyimpan)
+// @Tags Question Bank
+// @Accept multipart/form-data
+// @Produce json
+// @Security BearerAuth
+// @Param file formData file true "Excel spreadsheet (.xlsx)"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /questions/import/check [post]
 func (h *QuestionHandler) CheckExcel(c *gin.Context) {
 	// Batasi ukuran body sebelum dibaca (sedikit di atas batas file untuk header multipart).
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxExcelFileSize+(1<<20))
@@ -194,7 +282,7 @@ func (h *QuestionHandler) CheckExcel(c *gin.Context) {
 func (h *QuestionHandler) handleError(c *gin.Context, err error) {
 	_ = c.Error(err) // dicatat di log API (field "process")
 
-	// Kesalahan isi soal → 422 beserta daftar field yang salah.
+	// Kesalahan isi soal â†’ 422 beserta daftar field yang salah.
 	var validationErr *questionmodel.ValidationError
 	if errors.As(err, &validationErr) {
 		fields := make([]response.FieldError, 0, len(validationErr.Fields))

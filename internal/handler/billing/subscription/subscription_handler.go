@@ -40,6 +40,17 @@ func today() string {
 // ListPlans menangani GET /api/v1/subscription-plans.
 // Siswa: akses hari ini + paket aktif untuk jenjangnya (halaman Paket & Coin), tanpa data admin.
 // Admin & super admin: semua paket (filter status, jenjang, nama) + jumlah pengguna & modul.
+// @Summary List subscription plans
+// @Tags Subscriptions
+// @Produce json
+// @Security BearerAuth
+// @Param query query subscriptiondto.ListPlansQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /subscription-plans [get]
 func (h *SubscriptionHandler) ListPlans(c *gin.Context) {
 	if middleware.GetRole(c) == loginmodel.RoleStudent {
 		access, plans, err := h.service.StudentPlans(c.Request.Context(), middleware.GetUserID(c))
@@ -65,6 +76,17 @@ func (h *SubscriptionHandler) ListPlans(c *gin.Context) {
 }
 
 // GetPlan menangani GET /api/v1/subscription-plans/:id (admin & super admin).
+// @Summary Get subscription plan
+// @Tags Subscriptions
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /subscription-plans/{id} [get]
 func (h *SubscriptionHandler) GetPlan(c *gin.Context) {
 	p, err := h.service.GetPlan(c.Request.Context(), c.Param("id"))
 	if err != nil {
@@ -75,6 +97,18 @@ func (h *SubscriptionHandler) GetPlan(c *gin.Context) {
 }
 
 // CreatePlan menangani POST /api/v1/subscription-plans (admin & super admin).
+// @Summary Create subscription plan
+// @Tags Subscriptions
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body subscriptiondto.PlanRequest true "Request payload"
+// @Success 201 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /subscription-plans [post]
 func (h *SubscriptionHandler) CreatePlan(c *gin.Context) {
 	var req subscriptiondto.PlanRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -90,6 +124,20 @@ func (h *SubscriptionHandler) CreatePlan(c *gin.Context) {
 }
 
 // UpdatePlan menangani PUT /api/v1/subscription-plans/:id (admin & super admin, ganti penuh).
+// @Summary Update subscription plan
+// @Tags Subscriptions
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Param request body subscriptiondto.PlanRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /subscription-plans/{id} [put]
 func (h *SubscriptionHandler) UpdatePlan(c *gin.Context) {
 	var req subscriptiondto.PlanRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -105,6 +153,19 @@ func (h *SubscriptionHandler) UpdatePlan(c *gin.Context) {
 }
 
 // DeletePlans menangani DELETE /api/v1/subscription-plans, body {"ids": [...]} (soft delete).
+// @Summary Delete subscription plans
+// @Description body {"ids": [...]}, soft delete
+// @Tags Subscriptions
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body subscriptiondto.DeletePlansRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /subscription-plans [delete]
 func (h *SubscriptionHandler) DeletePlans(c *gin.Context) {
 	var req subscriptiondto.DeletePlansRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -121,6 +182,18 @@ func (h *SubscriptionHandler) DeletePlans(c *gin.Context) {
 
 // StudentAccess menangani GET /api/v1/students/:id/access: akses hari ini, rincian per fitur, dan
 // riwayat paket 1 siswa (form edit akses di menu User).
+// @Summary Get student access and subscription history
+// @Description akses hari ini + riwayat paket
+// @Tags Subscriptions
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /students/{id}/access [get]
 func (h *SubscriptionHandler) StudentAccess(c *gin.Context) {
 	student, access, subs, err := h.service.StudentAccess(c.Request.Context(), c.Param("id"))
 	if err != nil {
@@ -131,6 +204,19 @@ func (h *SubscriptionHandler) StudentAccess(c *gin.Context) {
 }
 
 // Assign menangani POST /api/v1/student-subscriptions: beri 1 paket ke 1-100 siswa sekaligus.
+// @Summary Assign subscription to students
+// @Description beri paket ke 1-100 siswa
+// @Tags Subscriptions
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body subscriptiondto.AssignRequest true "Request payload"
+// @Success 201 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /student-subscriptions [post]
 func (h *SubscriptionHandler) Assign(c *gin.Context) {
 	var req subscriptiondto.AssignRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -146,6 +232,21 @@ func (h *SubscriptionHandler) Assign(c *gin.Context) {
 }
 
 // Cancel menangani POST /api/v1/student-subscriptions/:id/cancel: batalkan 1 paket siswa.
+// @Summary Cancel student subscription
+// @Description batalkan 1 paket siswa
+// @Tags Subscriptions
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Param request body subscriptiondto.CancelRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /student-subscriptions/{id}/cancel [post]
 func (h *SubscriptionHandler) Cancel(c *gin.Context) {
 	var req subscriptiondto.CancelRequest
 	if c.Request.ContentLength > 0 { // body opsional
@@ -163,6 +264,19 @@ func (h *SubscriptionHandler) Cancel(c *gin.Context) {
 }
 
 // SetOverrides menangani PUT /api/v1/student-access-overrides: atur akses khusus 1-100 siswa.
+// @Summary Set student feature access overrides
+// @Description akses khusus 1-100 siswa
+// @Tags Subscriptions
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body subscriptiondto.OverridesRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /student-access-overrides [put]
 func (h *SubscriptionHandler) SetOverrides(c *gin.Context) {
 	var req subscriptiondto.OverridesRequest
 	if err := c.ShouldBindJSON(&req); err != nil {

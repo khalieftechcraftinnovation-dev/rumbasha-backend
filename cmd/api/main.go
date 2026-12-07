@@ -95,6 +95,15 @@ import (
 	landingpageservice "github.com/khalieftechcraftinnovation-dev/rumbasha-backend/internal/service/site/landingpage"
 )
 
+// @title Rumbasha Backend API
+// @version 1.0
+// @description API Documentation for Rumbasha E-Learning Platform
+// @BasePath /api/v1
+//
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description Enter your JWT token with Bearer prefix.
 func main() {
 	cfg := config.Load()
 

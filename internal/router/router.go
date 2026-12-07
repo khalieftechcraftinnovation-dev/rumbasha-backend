@@ -21,7 +21,10 @@ import (
 	"path/filepath"
 
 	"github.com/gin-gonic/gin"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 
+	_ "github.com/khalieftechcraftinnovation-dev/rumbasha-backend/docs/swagger"
 	"github.com/khalieftechcraftinnovation-dev/rumbasha-backend/internal/apilog"
 	dashboardhandler "github.com/khalieftechcraftinnovation-dev/rumbasha-backend/internal/handler/admin/dashboard"
 	taskhandler "github.com/khalieftechcraftinnovation-dev/rumbasha-backend/internal/handler/admin/task"
@@ -139,6 +142,7 @@ func New(h Handlers, jwtSecret string, apiLog *apilog.Writer, storageDir string)
 	// File gambar (Image Library) bisa dibuka publik tanpa login, contoh:
 	// GET /storage/images/question/2026/11/<uuid>.png. Daftar isi folder tidak ditampilkan.
 	r.Static(storage.PublicPrefix+"/images", filepath.Join(storageDir, "images"))
+	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	r.GET("/health", func(c *gin.Context) {
 		response.Success(c, http.StatusOK, "OK", nil)

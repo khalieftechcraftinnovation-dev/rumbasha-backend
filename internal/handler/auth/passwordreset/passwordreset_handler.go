@@ -36,6 +36,15 @@ const ForgotMessage = "Permintaan reset kata sandi sudah dikirim ke admin. Admin
 
 // Forgot menangani POST /api/v1/auth/forgot-password (tanpa login). Selalu 200 dengan pesan yang sama
 // (kecuali format request salah / server error), supaya tidak bisa dipakai menebak akun.
+// @Summary Submit a password reset request
+// @Tags Password Reset
+// @Accept json
+// @Produce json
+// @Param request body passwordresetdto.ForgotRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /auth/forgot-password [post]
 func (h *PasswordResetHandler) Forgot(c *gin.Context) {
 	var req passwordresetdto.ForgotRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -50,6 +59,18 @@ func (h *PasswordResetHandler) Forgot(c *gin.Context) {
 }
 
 // List menangani GET /api/v1/password-reset-requests (admin & super admin).
+// @Summary List password reset requests
+// @Description default status pending
+// @Tags Password Reset
+// @Produce json
+// @Security BearerAuth
+// @Param query query passwordresetdto.ListQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /password-reset-requests [get]
 func (h *PasswordResetHandler) List(c *gin.Context) {
 	var q passwordresetdto.ListQuery
 	if err := c.ShouldBindQuery(&q); err != nil {
@@ -66,6 +87,18 @@ func (h *PasswordResetHandler) List(c *gin.Context) {
 }
 
 // Counts menangani GET /api/v1/password-reset-requests/counts (badge menu = pending).
+// @Summary Get password reset request counts
+// @Description badge menu
+// @Tags Password Reset
+// @Produce json
+// @Security BearerAuth
+// @Param query query passwordresetdto.ListQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /password-reset-requests/counts [get]
 func (h *PasswordResetHandler) Counts(c *gin.Context) {
 	var q passwordresetdto.ListQuery
 	if err := c.ShouldBindQuery(&q); err != nil {
@@ -82,6 +115,17 @@ func (h *PasswordResetHandler) Counts(c *gin.Context) {
 }
 
 // Get menangani GET /api/v1/password-reset-requests/:id.
+// @Summary Get password reset requests
+// @Tags Password Reset
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /password-reset-requests/{id} [get]
 func (h *PasswordResetHandler) Get(c *gin.Context) {
 	r, err := h.service.Get(c.Request.Context(), c.Param("id"), middleware.GetRole(c))
 	if err != nil {
@@ -92,6 +136,21 @@ func (h *PasswordResetHandler) Get(c *gin.Context) {
 }
 
 // Resolve menangani POST /api/v1/password-reset-requests/:id/resolve: set kata sandi baru user.
+// @Summary Resolve password reset request
+// @Description set kata sandi baru
+// @Tags Password Reset
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Param request body passwordresetdto.ResolveRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /password-reset-requests/{id}/resolve [post]
 func (h *PasswordResetHandler) Resolve(c *gin.Context) {
 	var req passwordresetdto.ResolveRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -107,6 +166,20 @@ func (h *PasswordResetHandler) Resolve(c *gin.Context) {
 }
 
 // Reject menangani POST /api/v1/password-reset-requests/:id/reject (body opsional {"note": "..."}).
+// @Summary Reject password reset request
+// @Tags Password Reset
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Param request body passwordresetdto.RejectRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /password-reset-requests/{id}/reject [post]
 func (h *PasswordResetHandler) Reject(c *gin.Context) {
 	var req passwordresetdto.RejectRequest
 	if c.Request.ContentLength > 0 {

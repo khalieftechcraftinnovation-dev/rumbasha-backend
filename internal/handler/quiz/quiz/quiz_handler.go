@@ -35,6 +35,19 @@ func NewQuizHandler(quizService *quizservice.QuizService) *QuizHandler {
 
 // Create menangani POST /api/v1/quizzes: membuat 1 quiz (Uji Kom / Tryout) dengan soal yang dipilih.
 // Quiz baru berstatus draft. data = detail quiz (letak dengan nama + daftar soal urut nomor).
+// @Summary Create quiz
+// @Description buat quiz Uji Kom / Tryout + soal yang dipilih
+// @Tags Quizzes
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body quizdto.CreateQuizRequest true "Request payload"
+// @Success 201 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /quizzes [post]
 func (h *QuizHandler) Create(c *gin.Context) {
 	var req quizdto.CreateQuizRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -53,6 +66,21 @@ func (h *QuizHandler) Create(c *gin.Context) {
 
 // Update menangani PUT /api/v1/quizzes/:id: ganti seluruh isi 1 quiz (body sama dengan create).
 // Hanya quiz yang belum dimulai. Kode akses & status tidak berubah. data = detail terbaru.
+// @Summary Update quiz
+// @Description ubah 1 quiz (ganti penuh), hanya yang belum dimulai
+// @Tags Quizzes
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Param request body quizdto.CreateQuizRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /quizzes/{id} [put]
 func (h *QuizHandler) Update(c *gin.Context) {
 	var req quizdto.CreateQuizRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -70,7 +98,19 @@ func (h *QuizHandler) Update(c *gin.Context) {
 }
 
 // GetDetail menangani GET /api/v1/quizzes/:id: detail 1 quiz (letak dengan nama, jadwal,
-// schedule_status, kode akses, daftar soal urut nomor). Tidak ada / sudah dihapus → 404.
+// schedule_status, kode akses, daftar soal urut nomor). Tidak ada / sudah dihapus â†’ 404.
+// @Summary Get quiz details
+// @Description detail 1 quiz + daftar soal
+// @Tags Quizzes
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /quizzes/{id} [get]
 func (h *QuizHandler) GetDetail(c *gin.Context) {
 	detail, err := h.quizService.GetDetail(c.Request.Context(), c.Param("id"))
 	if err != nil {
@@ -83,6 +123,19 @@ func (h *QuizHandler) GetDetail(c *gin.Context) {
 
 // Delete menangani DELETE /api/v1/quizzes: hapus 1 sampai 100 quiz (soft delete).
 // Body: {"ids": ["...", "..."]}. Semua atau tidak sama sekali; quiz yang sedang berjalan ditolak.
+// @Summary Delete quizzes
+// @Description hapus banyak quiz (soft delete), body {"ids": [...]}
+// @Tags Quizzes
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body quizdto.DeleteQuizzesRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /quizzes [delete]
 func (h *QuizHandler) Delete(c *gin.Context) {
 	var req quizdto.DeleteQuizzesRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -103,6 +156,17 @@ func (h *QuizHandler) Delete(c *gin.Context) {
 // Announcements menangani GET /api/v1/student/quiz-announcements (khusus siswa): pengumuman
 // Uji Kom & Tryout yang sudah publish dan belum selesai untuk kelas siswa, urut paling dekat dimulai.
 // Tanpa kode akses.
+// @Summary List quiz announcements
+// @Tags Quizzes
+// @Produce json
+// @Security BearerAuth
+// @Param query query quizdto.AnnouncementsQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /student/quiz-announcements [get]
 func (h *QuizHandler) Announcements(c *gin.Context) {
 	var query quizdto.AnnouncementsQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
@@ -126,6 +190,21 @@ func (h *QuizHandler) Announcements(c *gin.Context) {
 // Open menangani POST /api/v1/quizzes/:id/open (khusus siswa): buka Uji Kom / Tryout yang
 // sedang berjalan. Body {"access_code": "K7Q2ZD"} wajib saat pertama kali; membuka ulang boleh
 // tanpa body. data = quiz + waktu mengerjakan + soal lengkap dengan kunci jawaban (tanpa pembahasan).
+// @Summary Open quiz
+// @Description buka Uji Kom / Tryout (kode akses), soal + kunci jawaban
+// @Tags Quizzes
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Param request body quizdto.OpenQuizRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /quizzes/{id}/open [post]
 func (h *QuizHandler) Open(c *gin.Context) {
 	var req quizdto.OpenQuizRequest
 	// Body boleh kosong (membuka ulang tanpa kode akses).
@@ -149,6 +228,21 @@ func (h *QuizHandler) Open(c *gin.Context) {
 // Submit menangani POST /api/v1/quizzes/:id/submit (khusus siswa): kumpulkan jawaban Uji Kom /
 // Tryout yang sudah dibuka. Body: {"answers": [{"question_id", "answer", "is_correct"}]} (dinilai FE).
 // Hanya sekali. data = nilai + review (soal, kunci jawaban, pembahasan, jawaban siswa).
+// @Summary Submit answers
+// @Description kumpulkan jawaban (dinilai FE) â†’ nilai + review
+// @Tags Quizzes
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Param request body questiondto.SubmitAnswersRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /quizzes/{id}/submit [post]
 func (h *QuizHandler) Submit(c *gin.Context) {
 	var req questiondto.SubmitAnswersRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -165,7 +259,19 @@ func (h *QuizHandler) Submit(c *gin.Context) {
 }
 
 // Review menangani GET /api/v1/quizzes/:id/review (khusus siswa): hasil & review quiz yang sudah
-// di-submit (bentuk sama dengan response submit). Belum submit → 409.
+// di-submit (bentuk sama dengan response submit). Belum submit â†’ 409.
+// @Summary Get quiz review
+// @Description hasil & review setelah submit
+// @Tags Quizzes
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /quizzes/{id}/review [get]
 func (h *QuizHandler) Review(c *gin.Context) {
 	review, err := h.quizService.Review(c.Request.Context(), c.Param("id"), middleware.GetUserID(c))
 	if err != nil {
@@ -177,6 +283,17 @@ func (h *QuizHandler) Review(c *gin.Context) {
 
 // AccessCode menangani GET /api/v1/quizzes/:id/access-code (tutor, admin, super admin):
 // kode akses yang berlaku sekarang, untuk dibagikan ke siswa saat quiz dimulai.
+// @Summary Get quiz access code
+// @Tags Quizzes
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /quizzes/{id}/access-code [get]
 func (h *QuizHandler) AccessCode(c *gin.Context) {
 	detail, err := h.quizService.GetAccessCode(c.Request.Context(), c.Param("id"))
 	if err != nil {
@@ -188,6 +305,18 @@ func (h *QuizHandler) AccessCode(c *gin.Context) {
 
 // List menangani GET /api/v1/quizzes: list quiz admin dengan filter, search, pagination.
 // Setiap quiz berisi schedule_status: upcoming (akan dimulai), ongoing (berjalan), finished (sudah lewat).
+// @Summary List quizzes
+// @Description list quiz: filter, search, status jadwal, pagination
+// @Tags Quizzes
+// @Produce json
+// @Security BearerAuth
+// @Param query query quizdto.ListQuizzesQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /quizzes [get]
 func (h *QuizHandler) List(c *gin.Context) {
 	var query quizdto.ListQuizzesQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
@@ -210,6 +339,18 @@ func (h *QuizHandler) List(c *gin.Context) {
 
 // ScheduleCounts menangani GET /api/v1/quizzes/schedule-counts: jumlah quiz per status jadwal
 // (angka tab). Query string sama dengan List; schedule_status & pagination diabaikan.
+// @Summary Get quiz schedule counts
+// @Description jumlah quiz per status jadwal (angka tab)
+// @Tags Quizzes
+// @Produce json
+// @Security BearerAuth
+// @Param query query quizdto.ListQuizzesQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /quizzes/schedule-counts [get]
 func (h *QuizHandler) ScheduleCounts(c *gin.Context) {
 	var query quizdto.ListQuizzesQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
@@ -228,6 +369,18 @@ func (h *QuizHandler) ScheduleCounts(c *gin.Context) {
 
 // ListBundles menangani GET /api/v1/quiz-bundles: daftar bundle (quiz yang sudah dibuat) untuk
 // dipilih saat membuat quiz baru. Isi soal 1 bundle: GET /api/v1/questions?quiz_id=<id>.
+// @Summary List quiz bundles
+// @Description pilihan bundle (soal quiz lama) untuk quiz baru
+// @Tags Quizzes
+// @Produce json
+// @Security BearerAuth
+// @Param query query quizdto.ListBundlesQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /quiz-bundles [get]
 func (h *QuizHandler) ListBundles(c *gin.Context) {
 	var query quizdto.ListBundlesQuery
 	if err := c.ShouldBindQuery(&query); err != nil {

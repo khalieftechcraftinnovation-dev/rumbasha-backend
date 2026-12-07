@@ -30,6 +30,18 @@ func NewMasterDataHandler(service *masterdataservice.MasterDataService) *MasterD
 }
 
 // List menangani GET /api/v1/master-data: 1 halaman data master (tab, filter letak, cari, status).
+// @Summary List master data
+// @Description tab, filter letak, cari, status
+// @Tags Master Data
+// @Produce json
+// @Security BearerAuth
+// @Param query query masterdatadto.ListQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /master-data [get]
 func (h *MasterDataHandler) List(c *gin.Context) {
 	var q masterdatadto.ListQuery
 	if err := c.ShouldBindQuery(&q); err != nil {
@@ -46,6 +58,18 @@ func (h *MasterDataHandler) List(c *gin.Context) {
 }
 
 // Counts menangani GET /api/v1/master-data/counts: angka tab (filter search & status ikut).
+// @Summary Get master data counts
+// @Description angka tab
+// @Tags Master Data
+// @Produce json
+// @Security BearerAuth
+// @Param query query masterdatadto.ListQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /master-data/counts [get]
 func (h *MasterDataHandler) Counts(c *gin.Context) {
 	var q masterdatadto.ListQuery
 	if err := c.ShouldBindQuery(&q); err != nil {
@@ -61,6 +85,17 @@ func (h *MasterDataHandler) Counts(c *gin.Context) {
 }
 
 // Get menangani GET /api/v1/master-data/:id.
+// @Summary Get master data
+// @Tags Master Data
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /master-data/{id} [get]
 func (h *MasterDataHandler) Get(c *gin.Context) {
 	item, err := h.service.Get(c.Request.Context(), c.Param("id"))
 	if err != nil {
@@ -71,6 +106,18 @@ func (h *MasterDataHandler) Get(c *gin.Context) {
 }
 
 // Create menangani POST /api/v1/master-data.
+// @Summary Create master data
+// @Tags Master Data
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body masterdatadto.CreateRequest true "Request payload"
+// @Success 201 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /master-data [post]
 func (h *MasterDataHandler) Create(c *gin.Context) {
 	var req masterdatadto.CreateRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -86,6 +133,21 @@ func (h *MasterDataHandler) Create(c *gin.Context) {
 }
 
 // Update menangani PUT /api/v1/master-data/:id (ganti penuh: nama, kode, urutan, status).
+// @Summary Update master data
+// @Description nama, kode, urutan, status
+// @Tags Master Data
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Param request body masterdatadto.UpdateRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /master-data/{id} [put]
 func (h *MasterDataHandler) Update(c *gin.Context) {
 	var req masterdatadto.UpdateRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -101,6 +163,19 @@ func (h *MasterDataHandler) Update(c *gin.Context) {
 }
 
 // Delete menangani DELETE /api/v1/master-data, body {"ids": [...]} (soft delete).
+// @Summary Delete master data
+// @Description body {"ids": [...]}, soft delete
+// @Tags Master Data
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body masterdatadto.DeleteRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /master-data [delete]
 func (h *MasterDataHandler) Delete(c *gin.Context) {
 	var req masterdatadto.DeleteRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -116,6 +191,17 @@ func (h *MasterDataHandler) Delete(c *gin.Context) {
 }
 
 // ListBranches menangani GET /api/v1/branches.
+// @Summary List branches
+// @Tags Master Data
+// @Produce json
+// @Security BearerAuth
+// @Param query query masterdatadto.BranchListQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /branches [get]
 func (h *MasterDataHandler) ListBranches(c *gin.Context) {
 	var q masterdatadto.BranchListQuery
 	if err := c.ShouldBindQuery(&q); err != nil {
@@ -131,6 +217,17 @@ func (h *MasterDataHandler) ListBranches(c *gin.Context) {
 }
 
 // GetBranch menangani GET /api/v1/branches/:id.
+// @Summary Get branch details
+// @Tags Master Data
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /branches/{id} [get]
 func (h *MasterDataHandler) GetBranch(c *gin.Context) {
 	b, err := h.service.GetBranch(c.Request.Context(), c.Param("id"))
 	if err != nil {
@@ -141,6 +238,18 @@ func (h *MasterDataHandler) GetBranch(c *gin.Context) {
 }
 
 // CreateBranch menangani POST /api/v1/branches.
+// @Summary Create branch
+// @Tags Master Data
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body masterdatadto.BranchRequest true "Request payload"
+// @Success 201 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /branches [post]
 func (h *MasterDataHandler) CreateBranch(c *gin.Context) {
 	var req masterdatadto.BranchRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -156,6 +265,20 @@ func (h *MasterDataHandler) CreateBranch(c *gin.Context) {
 }
 
 // UpdateBranch menangani PUT /api/v1/branches/:id (ganti penuh).
+// @Summary Update branch
+// @Tags Master Data
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Param request body masterdatadto.BranchRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /branches/{id} [put]
 func (h *MasterDataHandler) UpdateBranch(c *gin.Context) {
 	var req masterdatadto.BranchRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -171,6 +294,19 @@ func (h *MasterDataHandler) UpdateBranch(c *gin.Context) {
 }
 
 // DeleteBranches menangani DELETE /api/v1/branches, body {"ids": [...]} (soft delete).
+// @Summary Delete branches
+// @Description body {"ids": [...]}, soft delete
+// @Tags Master Data
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body masterdatadto.DeleteRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /branches [delete]
 func (h *MasterDataHandler) DeleteBranches(c *gin.Context) {
 	var req masterdatadto.DeleteRequest
 	if err := c.ShouldBindJSON(&req); err != nil {

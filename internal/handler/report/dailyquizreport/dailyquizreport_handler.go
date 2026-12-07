@@ -29,6 +29,18 @@ func NewDailyQuizReportHandler(service *dailyquizreportservice.DailyQuizReportSe
 }
 
 // List menangani GET /api/v1/daily-quiz-reports: siswa urut peringkat + rekap Daily Quiz dalam periode.
+// @Summary List daily quiz reports
+// @Description siswa urut peringkat + rekap
+// @Tags Daily Quiz Reports
+// @Produce json
+// @Security BearerAuth
+// @Param query query dailyquizreportdto.ListQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /daily-quiz-reports [get]
 func (h *DailyQuizReportHandler) List(c *gin.Context) {
 	var q dailyquizreportdto.ListQuery
 	if err := c.ShouldBindQuery(&q); err != nil {
@@ -45,6 +57,20 @@ func (h *DailyQuizReportHandler) List(c *gin.Context) {
 }
 
 // StudentDetail menangani GET /api/v1/daily-quiz-reports/students/:id: rekap 1 siswa + per mapel.
+// @Summary Get student detail
+// @Description 1 siswa: total + per mapel
+// @Tags Daily Quiz Reports
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Param query query dailyquizreportdto.PeriodQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /daily-quiz-reports/students/{id} [get]
 func (h *DailyQuizReportHandler) StudentDetail(c *gin.Context) {
 	var q dailyquizreportdto.PeriodQuery
 	if err := c.ShouldBindQuery(&q); err != nil {

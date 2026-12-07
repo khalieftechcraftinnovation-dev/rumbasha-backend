@@ -31,6 +31,18 @@ func NewLeaderboardHandler(service *leaderboardservice.LeaderboardService) *Lead
 
 // DailyQuiz menangani GET /api/v1/leaderboards/daily-quiz: total point Daily Quiz 1 bulan (WIB).
 // Query: month (YYYY-MM, default bulan ini), education_level_id, grade_id, page, per_page.
+// @Summary Get Daily Quiz leaderboard
+// @Description total point Daily Quiz 1 bulan, filter jenjang/kelas
+// @Tags Leaderboards
+// @Produce json
+// @Security BearerAuth
+// @Param query query leaderboarddto.DailyQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /leaderboards/daily-quiz [get]
 func (h *LeaderboardHandler) DailyQuiz(c *gin.Context) {
 	var q leaderboarddto.DailyQuery
 	if err := c.ShouldBindQuery(&q); err != nil {
@@ -47,6 +59,20 @@ func (h *LeaderboardHandler) DailyQuiz(c *gin.Context) {
 }
 
 // Quiz menangani GET /api/v1/leaderboards/quizzes/:id: leaderboard 1 quiz Uji Kom / Tryout.
+// @Summary Get quiz leaderboard
+// @Description 1 quiz Uji Kom / Tryout
+// @Tags Leaderboards
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Param query query leaderboarddto.QuizQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /leaderboards/quizzes/{id} [get]
 func (h *LeaderboardHandler) Quiz(c *gin.Context) {
 	var q leaderboarddto.QuizQuery
 	if err := c.ShouldBindQuery(&q); err != nil {

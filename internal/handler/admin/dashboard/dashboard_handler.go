@@ -23,6 +23,15 @@ func NewDashboardHandler(service *dashboardservice.DashboardService) *DashboardH
 	return &DashboardHandler{service: service}
 }
 
+// @Summary Get admin dashboard summary
+// @Tags Admin Dashboard
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /admin/dashboard/summary [get]
 func (h *DashboardHandler) Summary(c *gin.Context) {
 	summary, err := h.service.Summary(c.Request.Context())
 	if err != nil {
@@ -32,6 +41,17 @@ func (h *DashboardHandler) Summary(c *gin.Context) {
 	response.Success(c, http.StatusOK, "Ringkasan dashboard Admin", dashboarddto.ToSummaryResponse(summary))
 }
 
+// @Summary Get daily quiz trend
+// @Tags Admin Dashboard
+// @Produce json
+// @Security BearerAuth
+// @Param query query dashboarddto.DailyQuizTrendQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /admin/dashboard/daily-quiz-trend [get]
 func (h *DashboardHandler) DailyQuizTrend(c *gin.Context) {
 	var query dashboarddto.DailyQuizTrendQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
@@ -50,6 +70,17 @@ func (h *DashboardHandler) DailyQuizTrend(c *gin.Context) {
 	response.Success(c, http.StatusOK, "Tren nilai Daily Quiz", dashboarddto.ToDailyQuizTrendResponse(trend))
 }
 
+// @Summary Search dashboard data
+// @Tags Admin Dashboard
+// @Produce json
+// @Security BearerAuth
+// @Param query query dashboarddto.SearchQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /admin/dashboard/search [get]
 func (h *DashboardHandler) Search(c *gin.Context) {
 	var query dashboarddto.SearchQuery
 	if err := c.ShouldBindQuery(&query); err != nil {

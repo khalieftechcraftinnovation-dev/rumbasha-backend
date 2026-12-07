@@ -36,6 +36,17 @@ func NewTrialQuizHandler(service *trialquizservice.TrialQuizService) *TrialQuizH
 // ============================================================================
 
 // List menangani GET /api/v1/trial-quiz/questions?grade_group=...: soal trial + jumlah per golongan.
+// @Summary List trial quiz questions
+// @Tags Trial Quiz
+// @Produce json
+// @Security BearerAuth
+// @Param query query trialquizdto.ListQuestionsQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /trial-quiz/questions [get]
 func (h *TrialQuizHandler) List(c *gin.Context) {
 	var query trialquizdto.ListQuestionsQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
@@ -51,6 +62,18 @@ func (h *TrialQuizHandler) List(c *gin.Context) {
 }
 
 // Create menangani POST /api/v1/trial-quiz/questions: tambah 1 soal trial.
+// @Summary Create trial quiz questions
+// @Tags Trial Quiz
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body trialquizdto.QuestionRequest true "Request payload"
+// @Success 201 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /trial-quiz/questions [post]
 func (h *TrialQuizHandler) Create(c *gin.Context) {
 	var req trialquizdto.QuestionRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -66,6 +89,17 @@ func (h *TrialQuizHandler) Create(c *gin.Context) {
 }
 
 // GetDetail menangani GET /api/v1/trial-quiz/questions/:id.
+// @Summary Get trial quiz questions details
+// @Tags Trial Quiz
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /trial-quiz/questions/{id} [get]
 func (h *TrialQuizHandler) GetDetail(c *gin.Context) {
 	q, err := h.service.GetDetail(c.Request.Context(), c.Param("id"))
 	if err != nil {
@@ -76,6 +110,20 @@ func (h *TrialQuizHandler) GetDetail(c *gin.Context) {
 }
 
 // Update menangani PUT /api/v1/trial-quiz/questions/:id: ganti seluruh isi 1 soal trial.
+// @Summary Update trial quiz questions
+// @Tags Trial Quiz
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Param request body trialquizdto.QuestionRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /trial-quiz/questions/{id} [put]
 func (h *TrialQuizHandler) Update(c *gin.Context) {
 	var req trialquizdto.QuestionRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -91,6 +139,18 @@ func (h *TrialQuizHandler) Update(c *gin.Context) {
 }
 
 // Delete menangani DELETE /api/v1/trial-quiz/questions/:id (soft delete).
+// @Summary Delete trial quiz questions
+// @Tags Trial Quiz
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /trial-quiz/questions/{id} [delete]
 func (h *TrialQuizHandler) Delete(c *gin.Context) {
 	if err := h.service.Delete(c.Request.Context(), c.Param("id"), middleware.GetUserID(c)); err != nil {
 		h.handleError(c, err)
@@ -104,6 +164,17 @@ func (h *TrialQuizHandler) Delete(c *gin.Context) {
 // ============================================================================
 
 // ListAttempts menangani GET /api/v1/trial-quiz/attempts: daftar peserta trial + nilainya.
+// @Summary List trial quiz attempts
+// @Tags Trial Quiz
+// @Produce json
+// @Security BearerAuth
+// @Param query query trialquizdto.AttemptsQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /trial-quiz/attempts [get]
 func (h *TrialQuizHandler) ListAttempts(c *gin.Context) {
 	var query trialquizdto.AttemptsQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
@@ -121,6 +192,17 @@ func (h *TrialQuizHandler) ListAttempts(c *gin.Context) {
 }
 
 // Summary menangani GET /api/v1/trial-quiz/attempts/summary: ringkasan & soal paling sering salah.
+// @Summary Get summary
+// @Tags Trial Quiz
+// @Produce json
+// @Security BearerAuth
+// @Param query query trialquizdto.SummaryQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /trial-quiz/attempts/summary [get]
 func (h *TrialQuizHandler) Summary(c *gin.Context) {
 	var query trialquizdto.SummaryQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
@@ -140,6 +222,12 @@ func (h *TrialQuizHandler) Summary(c *gin.Context) {
 // ============================================================================
 
 // Grades menangani GET /api/v1/public/trial-quiz/grades: jenjang & kelas untuk form trial.
+// @Summary Get grades
+// @Tags Trial Quiz
+// @Produce json
+// @Success 200 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /public/trial-quiz/grades [get]
 func (h *TrialQuizHandler) Grades(c *gin.Context) {
 	grades, err := h.service.Grades(c.Request.Context())
 	if err != nil {
@@ -151,6 +239,14 @@ func (h *TrialQuizHandler) Grades(c *gin.Context) {
 }
 
 // Questions menangani GET /api/v1/public/trial-quiz/questions?grade_id=...: soal trial kelas itu.
+// @Summary Get questions
+// @Tags Trial Quiz
+// @Produce json
+// @Param query query trialquizdto.PublicQuestionsQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /public/trial-quiz/questions [get]
 func (h *TrialQuizHandler) Questions(c *gin.Context) {
 	var query trialquizdto.PublicQuestionsQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
@@ -167,6 +263,16 @@ func (h *TrialQuizHandler) Questions(c *gin.Context) {
 }
 
 // Submit menangani POST /api/v1/public/trial-quiz/submit: simpan data peserta + nilai.
+// @Summary Submit answers
+// @Tags Trial Quiz
+// @Accept json
+// @Produce json
+// @Param request body trialquizdto.SubmitRequest true "Request payload"
+// @Success 201 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 429 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /public/trial-quiz/submit [post]
 func (h *TrialQuizHandler) Submit(c *gin.Context) {
 	var req trialquizdto.SubmitRequest
 	if err := c.ShouldBindJSON(&req); err != nil {

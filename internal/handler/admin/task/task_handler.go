@@ -23,6 +23,17 @@ func NewTaskHandler(service *taskservice.TaskService) *TaskHandler {
 	return &TaskHandler{service: service}
 }
 
+// @Summary List tasks
+// @Tags Admin Tasks
+// @Produce json
+// @Security BearerAuth
+// @Param query query taskdto.ListQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /tasks [get]
 func (h *TaskHandler) List(c *gin.Context) {
 	var query taskdto.ListQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
@@ -40,6 +51,17 @@ func (h *TaskHandler) List(c *gin.Context) {
 		response.Meta{Page: query.Page, PerPage: query.PerPage, Total: int(total)})
 }
 
+// @Summary Get task details
+// @Tags Admin Tasks
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /tasks/{id} [get]
 func (h *TaskHandler) Get(c *gin.Context) {
 	task, err := h.service.GetByID(c.Request.Context(), c.Param("id"))
 	if err != nil {
@@ -49,6 +71,18 @@ func (h *TaskHandler) Get(c *gin.Context) {
 	response.Success(c, http.StatusOK, "Detail task", taskdto.ToTaskResponse(task))
 }
 
+// @Summary Create task
+// @Tags Admin Tasks
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body taskdto.CreateRequest true "Request payload"
+// @Success 201 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /tasks [post]
 func (h *TaskHandler) Create(c *gin.Context) {
 	var request taskdto.CreateRequest
 	if err := c.ShouldBindJSON(&request); err != nil {
@@ -63,6 +97,20 @@ func (h *TaskHandler) Create(c *gin.Context) {
 	response.Success(c, http.StatusCreated, "Task berhasil dibuat", taskdto.ToTaskResponse(task))
 }
 
+// @Summary Update task status
+// @Tags Admin Tasks
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Param request body taskdto.UpdateStatusRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /tasks/{id}/status [patch]
 func (h *TaskHandler) UpdateStatus(c *gin.Context) {
 	var request taskdto.UpdateStatusRequest
 	if err := c.ShouldBindJSON(&request); err != nil {

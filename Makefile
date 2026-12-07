@@ -1,8 +1,12 @@
-.PHONY: run build test vet fmt tidy check migrate-up migrate-down migrate-version seed
+.PHONY: run build test vet fmt tidy check migrate-up migrate-down migrate-version seed swagger
 
 # Menjalankan API (membaca file .env kalau ada)
 run:
 	go run ./cmd/api
+
+# Generate Swagger documentation from the API annotations
+swagger:
+	go run github.com/swaggo/swag/cmd/swag@v1.8.12 init -g cmd/api/main.go -o docs/swagger --parseInternal --parseDependency
 
 # Build aplikasi ke folder bin/
 build:

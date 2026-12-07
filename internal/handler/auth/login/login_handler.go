@@ -1,5 +1,5 @@
 // Package login (handler) menangani endpoint /auth (login, refresh, logout, me).
-// Tugas handler: baca request → panggil service → kirim response.
+// Tugas handler: baca request â†’ panggil service â†’ kirim response.
 // Aturan bisnis TIDAK boleh ditulis di sini, tempatnya di service.
 //
 // Di package lain, import dengan alias loginhandler:
@@ -35,6 +35,19 @@ func NewLoginHandler(loginService *loginservice.LoginService, subscriptionServic
 
 // Login menangani POST /api/v1/auth/login.
 //
+// @Summary Login
+// @Description Menukar username dan password dengan access token serta refresh token.
+// @Tags Authentication
+// @Accept json
+// @Produce json
+// @Param request body logindto.LoginRequest true "Kredensial login"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /auth/login [post]
+//
 // Catatan Go: (h *LoginHandler) di depan nama fungsi artinya Login adalah
 // method milik LoginHandler, mirip $this di PHP.
 func (h *LoginHandler) Login(c *gin.Context) {
@@ -54,6 +67,19 @@ func (h *LoginHandler) Login(c *gin.Context) {
 }
 
 // Refresh menangani POST /api/v1/auth/refresh: menukar refresh token dengan token baru.
+//
+// @Summary Perbarui sesi
+// @Description Menukar refresh token sekali pakai dengan pasangan token baru.
+// @Tags Authentication
+// @Accept json
+// @Produce json
+// @Param request body logindto.RefreshTokenRequest true "Refresh token"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /auth/refresh [post]
 func (h *LoginHandler) Refresh(c *gin.Context) {
 	var req logindto.RefreshTokenRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -71,6 +97,18 @@ func (h *LoginHandler) Refresh(c *gin.Context) {
 }
 
 // Logout menangani POST /api/v1/auth/logout.
+//
+// @Summary Logout
+// @Description Mencabut refresh token agar sesi tidak dapat digunakan kembali.
+// @Tags Authentication
+// @Accept json
+// @Produce json
+// @Param request body logindto.RefreshTokenRequest true "Refresh token"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /auth/logout [post]
 func (h *LoginHandler) Logout(c *gin.Context) {
 	var req logindto.RefreshTokenRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -88,6 +126,16 @@ func (h *LoginHandler) Logout(c *gin.Context) {
 
 // Me menangani GET /api/v1/auth/me: data user yang sedang login.
 // Untuk siswa, ikut dikirim paket yang aktif HARI INI dan fitur yang terbuka.
+//
+// @Summary Ambil profil sesi
+// @Description Mengambil data user dari access token; siswa juga mendapat paket dan fitur aktif hari ini.
+// @Tags Authentication
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /auth/me [get]
 func (h *LoginHandler) Me(c *gin.Context) {
 	ctx := c.Request.Context()
 
@@ -117,6 +165,20 @@ func (h *LoginHandler) Me(c *gin.Context) {
 
 // ChangePassword menangani POST /api/v1/auth/change-password: ubah kata sandi sendiri (semua role).
 // Semua sesi lama dicabut; respons berisi sesi baru untuk perangkat ini (simpan token barunya).
+//
+// @Summary Ubah kata sandi
+// @Description Mengubah kata sandi user yang sedang login, mencabut sesi lama, lalu menerbitkan sesi baru.
+// @Tags Authentication
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body logindto.ChangePasswordRequest true "Kata sandi saat ini dan kata sandi baru"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /auth/change-password [post]
 func (h *LoginHandler) ChangePassword(c *gin.Context) {
 	var req logindto.ChangePasswordRequest
 	if err := c.ShouldBindJSON(&req); err != nil {

@@ -13,6 +13,17 @@ import (
 
 // StudentList menangani GET /api/v1/student/learning-modules: modul di jenjang siswa, yang di luar
 // paketnya ikut tampil dengan locked = true.
+// @Summary List student learning modules
+// @Tags Learning Modules
+// @Produce json
+// @Security BearerAuth
+// @Param query query learningmoduledto.StudentListQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /student/learning-modules [get]
 func (h *LearningModuleHandler) StudentList(c *gin.Context) {
 	var q learningmoduledto.StudentListQuery
 	if err := c.ShouldBindQuery(&q); err != nil {
@@ -35,6 +46,18 @@ func (h *LearningModuleHandler) StudentList(c *gin.Context) {
 
 // Open menangani POST /api/v1/student/learning-modules/:id/open: buka modul (cek jenjang & paket,
 // catat riwayat buka). data = modul + file.url untuk membaca PDF.
+// @Summary Open learning module
+// @Tags Learning Modules
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /student/learning-modules/{id}/open [post]
 func (h *LearningModuleHandler) Open(c *gin.Context) {
 	module, err := h.service.Open(c.Request.Context(), middleware.GetUserID(c), c.Param("id"))
 	if err != nil {
@@ -45,6 +68,17 @@ func (h *LearningModuleHandler) Open(c *gin.Context) {
 }
 
 // StudentFile menangani GET /api/v1/student/learning-modules/:id/file: kirim PDF (akses dicek).
+// @Summary Download learning module PDF as student
+// @Tags Learning Modules
+// @Produce application/pdf
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {file} file
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /student/learning-modules/{id}/file [get]
 func (h *LearningModuleHandler) StudentFile(c *gin.Context) {
 	filePath, fileName, err := h.service.StudentFilePath(c.Request.Context(), middleware.GetUserID(c), c.Param("id"))
 	if err != nil {

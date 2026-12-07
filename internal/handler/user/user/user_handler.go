@@ -33,6 +33,18 @@ func NewUserHandler(service *userservice.UserService) *UserHandler {
 
 // List menangani GET /api/v1/users: list user (terbaru dulu) dengan filter role, jenjang, kelas,
 // cabang, status, dan cari nama/username/email.
+// @Summary List users
+// @Description list: filter role/jenjang/kelas/cabang/status, cari
+// @Tags Users
+// @Produce json
+// @Security BearerAuth
+// @Param query query userdto.ListQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /users [get]
 func (h *UserHandler) List(c *gin.Context) {
 	var q userdto.ListQuery
 	if err := c.ShouldBindQuery(&q); err != nil {
@@ -50,6 +62,18 @@ func (h *UserHandler) List(c *gin.Context) {
 
 // RoleCounts menangani GET /api/v1/users/role-counts: jumlah user per role (angka di tab), memakai
 // filter yang sama dengan list (role diabaikan).
+// @Summary Get user counts by role
+// @Description jumlah per role (angka tab)
+// @Tags Users
+// @Produce json
+// @Security BearerAuth
+// @Param query query userdto.ListQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /users/role-counts [get]
 func (h *UserHandler) RoleCounts(c *gin.Context) {
 	var q userdto.ListQuery
 	if err := c.ShouldBindQuery(&q); err != nil {
@@ -65,6 +89,18 @@ func (h *UserHandler) RoleCounts(c *gin.Context) {
 }
 
 // GetDetail menangani GET /api/v1/users/:id.
+// @Summary Get users details
+// @Description detail 1 user
+// @Tags Users
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /users/{id} [get]
 func (h *UserHandler) GetDetail(c *gin.Context) {
 	detail, err := h.service.GetDetail(c.Request.Context(), c.Param("id"))
 	if err != nil {
@@ -75,6 +111,21 @@ func (h *UserHandler) GetDetail(c *gin.Context) {
 }
 
 // Update menangani PUT /api/v1/users/:id (ganti penuh, role tetap).
+// @Summary Update users
+// @Description ubah 1 user (ganti penuh, role tetap)
+// @Tags Users
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Param request body userdto.UpdateRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /users/{id} [put]
 func (h *UserHandler) Update(c *gin.Context) {
 	var req userdto.UpdateRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -90,6 +141,19 @@ func (h *UserHandler) Update(c *gin.Context) {
 }
 
 // Delete menangani DELETE /api/v1/users, body {"ids": [...]} (soft delete).
+// @Summary Delete users
+// @Description hapus banyak user (soft delete), body {"ids": [...]}
+// @Tags Users
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body userdto.DeleteRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /users [delete]
 func (h *UserHandler) Delete(c *gin.Context) {
 	var req userdto.DeleteRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -133,6 +197,19 @@ func (h *UserHandler) handleError(c *gin.Context, err error) {
 
 // Create menangani POST /api/v1/users: tambah 1-100 akun sekaligus. data = akun yang dibuat (urut
 // sesuai request, bentuk sama dengan baris list).
+// @Summary Create users
+// @Description tambah 1-100 user sekaligus, body {"users": [...]}
+// @Tags Users
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body userdto.CreateRequest true "Request payload"
+// @Success 201 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /users [post]
 func (h *UserHandler) Create(c *gin.Context) {
 	var req userdto.CreateRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -151,8 +228,21 @@ func (h *UserHandler) Create(c *gin.Context) {
 const maxExcelFileSize = 5 << 20
 
 // CheckExcel menangani POST /api/v1/users/import/check (multipart, field "file").
-// Hanya MENGECEK isi file Excel, tidak menyimpan. Valid → data berisi akun-akun yang siap dikirim
-// ke POST /api/v1/users. Ada error → 422 berisi SEMUA error lengkap dengan baris & kolom Excel.
+// Hanya MENGECEK isi file Excel, tidak menyimpan. Valid â†’ data berisi akun-akun yang siap dikirim
+// ke POST /api/v1/users. Ada error â†’ 422 berisi SEMUA error lengkap dengan baris & kolom Excel.
+// @Summary Validate Excel import file
+// @Description cek file Excel tambah user (tidak menyimpan)
+// @Tags Users
+// @Accept multipart/form-data
+// @Produce json
+// @Security BearerAuth
+// @Param file formData file true "Excel spreadsheet (.xlsx)"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /users/import/check [post]
 func (h *UserHandler) CheckExcel(c *gin.Context) {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxExcelFileSize+(1<<20))
 

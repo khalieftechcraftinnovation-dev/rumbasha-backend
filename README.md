@@ -32,6 +32,16 @@ make run                              # atau: go run ./cmd/api
 curl http://localhost:8080/health
 ```
 
+## Dokumentasi API (Swagger)
+
+Swagger UI mendokumentasikan endpoint API dan dapat dibuka setelah server berjalan di
+`http://localhost:8080/swagger/index.html`. Untuk memperbarui dokumentasi setelah
+mengubah anotasi endpoint atau route, jalankan:
+
+```bash
+make swagger
+```
+
 | Perintah               | Fungsi                                         |
 |------------------------|------------------------------------------------|
 | `make run`             | Menjalankan API                                |

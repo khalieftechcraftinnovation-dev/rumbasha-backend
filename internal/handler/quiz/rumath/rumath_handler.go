@@ -23,6 +23,18 @@ func NewRumathHandler(service *rumathservice.RumathService) *RumathHandler {
 	return &RumathHandler{service: service}
 }
 
+// @Summary Generate a RUMATH session
+// @Tags RUMATH
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body rumathdto.GenerateSessionRequest true "Request payload"
+// @Success 201 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /rumath/sessions [post]
 func (h *RumathHandler) GenerateSession(c *gin.Context) {
 	var req rumathdto.GenerateSessionRequest
 	if err := c.ShouldBindJSON(&req); err != nil {

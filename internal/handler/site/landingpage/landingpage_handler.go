@@ -31,6 +31,15 @@ func NewLandingPageHandler(service *landingpageservice.LandingPageService) *Land
 }
 
 // ListPages menangani GET /api/v1/landing-pages: semua tab + info publish & perubahan tertunda.
+// @Summary List landing pages
+// @Tags Landing Pages
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /landing-pages [get]
 func (h *LandingPageHandler) ListPages(c *gin.Context) {
 	pages, err := h.service.ListPages(c.Request.Context())
 	if err != nil {
@@ -41,6 +50,17 @@ func (h *LandingPageHandler) ListPages(c *gin.Context) {
 }
 
 // GetDraft menangani GET /api/v1/landing-pages/:page: section draft + panel "Belum dipublish".
+// @Summary Get landing page draft
+// @Tags Landing Pages
+// @Produce json
+// @Security BearerAuth
+// @Param page path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /landing-pages/{page} [get]
 func (h *LandingPageHandler) GetDraft(c *gin.Context) {
 	page, sections, changes, err := h.service.GetDraft(c.Request.Context(), c.Param("page"))
 	if err != nil {
@@ -51,6 +71,21 @@ func (h *LandingPageHandler) GetDraft(c *gin.Context) {
 }
 
 // UpdateContent menangani PUT /api/v1/landing-pages/:page/sections/:key: ganti isi section (draft).
+// @Summary Update landing page section content
+// @Tags Landing Pages
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param page path string true "Path identifier"
+// @Param key path string true "Path identifier"
+// @Param request body landingpagedto.UpdateContentRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /landing-pages/{page}/sections/{key} [put]
 func (h *LandingPageHandler) UpdateContent(c *gin.Context) {
 	var req landingpagedto.UpdateContentRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -66,6 +101,21 @@ func (h *LandingPageHandler) UpdateContent(c *gin.Context) {
 }
 
 // SetVisible menangani PATCH /api/v1/landing-pages/:page/sections/:key/visibility (saklar "Tampil").
+// @Summary Set landing page section visibility
+// @Tags Landing Pages
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param page path string true "Path identifier"
+// @Param key path string true "Path identifier"
+// @Param request body landingpagedto.SetVisibleRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /landing-pages/{page}/sections/{key}/visibility [patch]
 func (h *LandingPageHandler) SetVisible(c *gin.Context) {
 	var req landingpagedto.SetVisibleRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -81,6 +131,20 @@ func (h *LandingPageHandler) SetVisible(c *gin.Context) {
 }
 
 // Reorder menangani PUT /api/v1/landing-pages/:page/sections/order: urutan section (draft).
+// @Summary Reorder landing page sections
+// @Tags Landing Pages
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param page path string true "Path identifier"
+// @Param request body landingpagedto.ReorderRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /landing-pages/{page}/sections/order [put]
 func (h *LandingPageHandler) Reorder(c *gin.Context) {
 	var req landingpagedto.ReorderRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -105,6 +169,18 @@ func (h *LandingPageHandler) respondDraft(c *gin.Context, message string) {
 }
 
 // Publish menangani POST /api/v1/landing-pages/:page/publish: tayangkan draft ke situs publik.
+// @Summary Publish landing page
+// @Tags Landing Pages
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param page path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /landing-pages/{page}/publish [post]
 func (h *LandingPageHandler) Publish(c *gin.Context) {
 	result, err := h.service.Publish(c.Request.Context(), c.Param("page"), middleware.GetUserID(c))
 	if err != nil {
@@ -116,6 +192,14 @@ func (h *LandingPageHandler) Publish(c *gin.Context) {
 }
 
 // GetPublic menangani GET /api/v1/public/landing-pages/:page (tanpa login): isi halaman publik.
+// @Summary Get public landing pages
+// @Tags Landing Pages
+// @Produce json
+// @Param page path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /public/landing-pages/{page} [get]
 func (h *LandingPageHandler) GetPublic(c *gin.Context) {
 	page, err := h.service.GetPublished(c.Request.Context(), c.Param("page"))
 	if err != nil {

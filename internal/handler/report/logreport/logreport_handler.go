@@ -34,6 +34,18 @@ func NewLogReportHandler(logReportService *logreportservice.LogReportService, lo
 
 // Send menangani POST /api/v1/log-reports: kirim log hari ini + deskripsi bug ke email developer.
 // Hanya admin & super admin (diatur di router).
+// @Summary Send log report
+// @Tags Log Reports
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body logreportdto.SendRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /log-reports [post]
 func (h *LogReportHandler) Send(c *gin.Context) {
 	var req logreportdto.SendRequest
 	if err := c.ShouldBindJSON(&req); err != nil {

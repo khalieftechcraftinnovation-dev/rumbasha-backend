@@ -31,6 +31,18 @@ func NewQuizReportHandler(service *quizreportservice.QuizReportService) *QuizRep
 
 // List menangani GET /api/v1/quiz-reports: ringkasan per event (tanggal, nama quiz, total peserta,
 // nilai rata-rata / tertinggi / terendah), event terbaru dulu.
+// @Summary List quiz reports
+// @Description ringkasan per event
+// @Tags Quiz Reports
+// @Produce json
+// @Security BearerAuth
+// @Param query query quizreportdto.ListQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /quiz-reports [get]
 func (h *QuizReportHandler) List(c *gin.Context) {
 	var q quizreportdto.ListQuery
 	if err := c.ShouldBindQuery(&q); err != nil {
@@ -47,6 +59,20 @@ func (h *QuizReportHandler) List(c *gin.Context) {
 }
 
 // Detail menangani GET /api/v1/quiz-reports/:id: ringkasan event + peserta urut peringkat.
+// @Summary Get quiz report details
+// @Description peserta urut peringkat
+// @Tags Quiz Reports
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Param query query quizreportdto.DetailQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /quiz-reports/{id} [get]
 func (h *QuizReportHandler) Detail(c *gin.Context) {
 	var q quizreportdto.DetailQuery
 	if err := c.ShouldBindQuery(&q); err != nil {
@@ -63,6 +89,18 @@ func (h *QuizReportHandler) Detail(c *gin.Context) {
 }
 
 // Questions menangani GET /api/v1/quiz-reports/:id/questions: soal urut dari yang paling sering salah.
+// @Summary Get quiz report question statistics
+// @Description soal paling sering salah dulu
+// @Tags Quiz Reports
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /quiz-reports/{id}/questions [get]
 func (h *QuizReportHandler) Questions(c *gin.Context) {
 	summary, stats, err := h.service.Questions(c.Request.Context(), c.Param("id"))
 	if err != nil {
@@ -74,6 +112,18 @@ func (h *QuizReportHandler) Questions(c *gin.Context) {
 
 // Overview menangani GET /api/v1/quiz-reports/overview: kartu ringkasan + grafik tren & sebaran nilai
 // 1 tab report (type = daily_quiz / uji_kom / tryout).
+// @Summary Get quiz report overview
+// @Description kartu ringkasan + grafik per tab (Daily Quiz / Uji Kom / Tryout)
+// @Tags Quiz Reports
+// @Produce json
+// @Security BearerAuth
+// @Param query query quizreportdto.OverviewQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /quiz-reports/overview [get]
 func (h *QuizReportHandler) Overview(c *gin.Context) {
 	var q quizreportdto.OverviewQuery
 	if err := c.ShouldBindQuery(&q); err != nil {
@@ -89,6 +139,15 @@ func (h *QuizReportHandler) Overview(c *gin.Context) {
 }
 
 // GetSettings menangani GET /api/v1/quiz-report-settings.
+// @Summary Get settings
+// @Tags Quiz Reports
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /quiz-report-settings [get]
 func (h *QuizReportHandler) GetSettings(c *gin.Context) {
 	s, err := h.service.GetSettings(c.Request.Context())
 	if err != nil {
@@ -99,6 +158,19 @@ func (h *QuizReportHandler) GetSettings(c *gin.Context) {
 }
 
 // UpdateSettings menangani PUT /api/v1/quiz-report-settings (admin & super admin).
+// @Summary Update settings
+// @Description ambang soal sering salah & rentang default
+// @Tags Quiz Reports
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body quizreportdto.SettingsRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /quiz-report-settings [put]
 func (h *QuizReportHandler) UpdateSettings(c *gin.Context) {
 	var req quizreportdto.SettingsRequest
 	if err := c.ShouldBindJSON(&req); err != nil {

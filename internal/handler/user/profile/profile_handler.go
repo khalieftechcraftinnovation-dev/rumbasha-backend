@@ -31,6 +31,16 @@ func NewProfileHandler(service *profileservice.ProfileService) *ProfileHandler {
 }
 
 // Get menangani GET /api/v1/student/profile: data diri, paket aktif, coin, dan statistik.
+// @Summary Get profile
+// @Description data diri + paket + statistik
+// @Tags Student Profile
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /student/profile [get]
 func (h *ProfileHandler) Get(c *gin.Context) {
 	p, access, stats, err := h.service.Summary(c.Request.Context(), middleware.GetUserID(c))
 	if err != nil {
@@ -41,6 +51,19 @@ func (h *ProfileHandler) Get(c *gin.Context) {
 }
 
 // Update menangani PUT /api/v1/student/profile: ubah data diri (ganti penuh).
+// @Summary Update profile
+// @Description data diri
+// @Tags Student Profile
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body profiledto.UpdateRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /student/profile [put]
 func (h *ProfileHandler) Update(c *gin.Context) {
 	var req profiledto.UpdateRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -56,6 +79,19 @@ func (h *ProfileHandler) Update(c *gin.Context) {
 }
 
 // UpdateParentContact menangani PUT /api/v1/student/profile/parent-contact.
+// @Summary Update parent or guardian contact
+// @Description no HP orang tua / wali
+// @Tags Student Profile
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body profiledto.ParentContactRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /student/profile/parent-contact [put]
 func (h *ProfileHandler) UpdateParentContact(c *gin.Context) {
 	var req profiledto.ParentContactRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -71,6 +107,19 @@ func (h *ProfileHandler) UpdateParentContact(c *gin.Context) {
 }
 
 // UploadPhoto menangani POST /api/v1/student/profile/photo (multipart, field "photo").
+// @Summary Upload profile photo
+// @Description foto profil (multipart "photo")
+// @Tags Student Profile
+// @Accept multipart/form-data
+// @Produce json
+// @Security BearerAuth
+// @Param photo formData file true "Profile image file"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /student/profile/photo [post]
 func (h *ProfileHandler) UploadPhoto(c *gin.Context) {
 	// Batasi ukuran request sebelum dibaca: foto 2 MB + sedikit untuk header multipart.
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, profileservice.MaxAvatarSize+(1<<20))
@@ -103,6 +152,16 @@ func (h *ProfileHandler) UploadPhoto(c *gin.Context) {
 }
 
 // DeletePhoto menangani DELETE /api/v1/student/profile/photo.
+// @Summary Delete profile photo
+// @Tags Student Profile
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /student/profile/photo [delete]
 func (h *ProfileHandler) DeletePhoto(c *gin.Context) {
 	p, err := h.service.DeleteAvatar(c.Request.Context(), middleware.GetUserID(c))
 	if err != nil {

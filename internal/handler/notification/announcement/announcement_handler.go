@@ -23,6 +23,17 @@ func NewAnnouncementHandler(service *announcementservice.AnnouncementService) *A
 	return &AnnouncementHandler{service: service}
 }
 
+// @Summary List announcements
+// @Tags Announcements
+// @Produce json
+// @Security BearerAuth
+// @Param query query announcementdto.ListQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /announcements [get]
 func (h *AnnouncementHandler) ListAdmin(c *gin.Context) {
 	var query announcementdto.ListQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
@@ -40,6 +51,17 @@ func (h *AnnouncementHandler) ListAdmin(c *gin.Context) {
 		response.Meta{Page: query.Page, PerPage: query.PerPage, Total: int(total)})
 }
 
+// @Summary Get announcement details
+// @Tags Announcements
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /announcements/{id} [get]
 func (h *AnnouncementHandler) GetAdmin(c *gin.Context) {
 	item, err := h.service.GetAdminByID(c.Request.Context(), c.Param("id"))
 	if err != nil {
@@ -49,6 +71,18 @@ func (h *AnnouncementHandler) GetAdmin(c *gin.Context) {
 	response.Success(c, http.StatusOK, "Detail pengumuman", announcementdto.ToResponse(item))
 }
 
+// @Summary Create announcement
+// @Tags Announcements
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body announcementdto.CreateRequest true "Request payload"
+// @Success 201 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /announcements [post]
 func (h *AnnouncementHandler) Create(c *gin.Context) {
 	var request announcementdto.CreateRequest
 	if err := c.ShouldBindJSON(&request); err != nil {
@@ -71,6 +105,20 @@ func (h *AnnouncementHandler) Create(c *gin.Context) {
 	response.Success(c, http.StatusCreated, "Pengumuman berhasil dibuat", announcementdto.ToResponse(item))
 }
 
+// @Summary Update announcement
+// @Tags Announcements
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Param request body announcementdto.UpdateRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /announcements/{id} [put]
 func (h *AnnouncementHandler) Update(c *gin.Context) {
 	var request announcementdto.UpdateRequest
 	if err := c.ShouldBindJSON(&request); err != nil {
@@ -94,6 +142,18 @@ func (h *AnnouncementHandler) Update(c *gin.Context) {
 	response.Success(c, http.StatusOK, "Pengumuman berhasil diperbarui", announcementdto.ToResponse(item))
 }
 
+// @Summary Delete announcement
+// @Tags Announcements
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /announcements/{id} [delete]
 func (h *AnnouncementHandler) Delete(c *gin.Context) {
 	if err := h.service.Delete(c.Request.Context(), c.Param("id")); err != nil {
 		h.handleError(c, err)
@@ -102,6 +162,17 @@ func (h *AnnouncementHandler) Delete(c *gin.Context) {
 	response.Success(c, http.StatusOK, "Pengumuman berhasil dihapus", nil)
 }
 
+// @Summary List student notifications
+// @Tags Announcements
+// @Produce json
+// @Security BearerAuth
+// @Param query query announcementdto.StudentListQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /student/notifications [get]
 func (h *AnnouncementHandler) ListForStudent(c *gin.Context) {
 	var query announcementdto.StudentListQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
@@ -121,6 +192,15 @@ func (h *AnnouncementHandler) ListForStudent(c *gin.Context) {
 		response.Meta{Page: query.Page, PerPage: query.PerPage, Total: int(total)})
 }
 
+// @Summary Get unread notification count
+// @Tags Announcements
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /student/notifications/unread-count [get]
 func (h *AnnouncementHandler) UnreadCount(c *gin.Context) {
 	count, err := h.service.UnreadCount(c.Request.Context(), middleware.GetUserID(c))
 	if err != nil {
@@ -130,6 +210,18 @@ func (h *AnnouncementHandler) UnreadCount(c *gin.Context) {
 	response.Success(c, http.StatusOK, "Jumlah notifikasi belum dibaca", announcementdto.UnreadCountResponse{Count: count})
 }
 
+// @Summary Mark notification as read
+// @Tags Announcements
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /student/notifications/{id}/read [post]
 func (h *AnnouncementHandler) MarkRead(c *gin.Context) {
 	if err := h.service.MarkRead(c.Request.Context(), c.Param("id"), middleware.GetUserID(c)); err != nil {
 		h.handleError(c, err)
@@ -138,6 +230,16 @@ func (h *AnnouncementHandler) MarkRead(c *gin.Context) {
 	response.Success(c, http.StatusOK, "Notifikasi ditandai sudah dibaca", gin.H{"is_read": true})
 }
 
+// @Summary Mark all notifications as read
+// @Tags Announcements
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /student/notifications/read-all [post]
 func (h *AnnouncementHandler) MarkAllRead(c *gin.Context) {
 	count, err := h.service.MarkAllRead(c.Request.Context(), middleware.GetUserID(c))
 	if err != nil {

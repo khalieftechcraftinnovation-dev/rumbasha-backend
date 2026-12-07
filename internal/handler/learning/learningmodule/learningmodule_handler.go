@@ -31,6 +31,28 @@ func NewLearningModuleHandler(service *learningmoduleservice.LearningModuleServi
 }
 
 // Create menangani POST /api/v1/learning-modules (multipart/form-data): upload 1 PDF + data modul.
+// @Summary Create learning module
+// @Description upload 1 PDF + data modul (multipart)
+// @Tags Learning Modules
+// @Accept multipart/form-data
+// @Produce json
+// @Security BearerAuth
+// @Param name formData string true "Module name"
+// @Param description formData string false "Module description"
+// @Param page_count formData integer false "Number of PDF pages; calculated automatically when omitted"
+// @Param subject_id formData string true "Subject ID"
+// @Param subject_field_id formData string true "Subject field ID"
+// @Param chapter_id formData string false "Chapter ID"
+// @Param subchapter_id formData string false "Subchapter ID"
+// @Param topic_id formData string false "Topic ID"
+// @Param plan_ids formData []string true "Plan IDs; repeat the field for multiple plans"
+// @Param status formData string false "Module status: draft or published"
+// @Param file formData file true "PDF file; required on create and optional on update"
+// @Success 201 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /learning-modules [post]
 func (h *LearningModuleHandler) Create(c *gin.Context) {
 	req, file, ok := h.readForm(c)
 	if !ok {
@@ -46,6 +68,30 @@ func (h *LearningModuleHandler) Create(c *gin.Context) {
 
 // Update menangani PUT /api/v1/learning-modules/:id (multipart/form-data, ganti penuh).
 // Field "file" opsional: diisi = PDF diganti.
+// @Summary Update learning module
+// @Description ubah (ganti penuh), file opsional = ganti PDF
+// @Tags Learning Modules
+// @Accept multipart/form-data
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Param name formData string true "Module name"
+// @Param description formData string false "Module description"
+// @Param page_count formData integer false "Number of PDF pages; calculated automatically when omitted"
+// @Param subject_id formData string true "Subject ID"
+// @Param subject_field_id formData string true "Subject field ID"
+// @Param chapter_id formData string false "Chapter ID"
+// @Param subchapter_id formData string false "Subchapter ID"
+// @Param topic_id formData string false "Topic ID"
+// @Param plan_ids formData []string true "Plan IDs; repeat the field for multiple plans"
+// @Param status formData string false "Module status: draft or published"
+// @Param file formData file false "PDF file; required on create and optional on update"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /learning-modules/{id} [put]
 func (h *LearningModuleHandler) Update(c *gin.Context) {
 	req, file, ok := h.readForm(c)
 	if !ok {
@@ -96,6 +142,18 @@ func (h *LearningModuleHandler) readForm(c *gin.Context) (learningmoduledto.Modu
 }
 
 // Get menangani GET /api/v1/learning-modules/:id.
+// @Summary Get learning module details
+// @Description detail 1 modul
+// @Tags Learning Modules
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /learning-modules/{id} [get]
 func (h *LearningModuleHandler) Get(c *gin.Context) {
 	module, err := h.service.Get(c.Request.Context(), c.Param("id"))
 	if err != nil {
@@ -106,6 +164,18 @@ func (h *LearningModuleHandler) Get(c *gin.Context) {
 }
 
 // List menangani GET /api/v1/learning-modules: list modul terbaru dulu (filter & cari).
+// @Summary List learning modules
+// @Description list: filter letak/paket/status, cari nama
+// @Tags Learning Modules
+// @Produce json
+// @Security BearerAuth
+// @Param query query learningmoduledto.ListQuery false "Filters and pagination"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /learning-modules [get]
 func (h *LearningModuleHandler) List(c *gin.Context) {
 	var q learningmoduledto.ListQuery
 	if err := c.ShouldBindQuery(&q); err != nil {
@@ -125,6 +195,18 @@ func (h *LearningModuleHandler) List(c *gin.Context) {
 }
 
 // File menangani GET /api/v1/learning-modules/:id/file: mengirim PDF (tampil langsung di browser).
+// @Summary Download learning module PDF
+// @Description unduh / lihat PDF
+// @Tags Learning Modules
+// @Produce application/pdf
+// @Security BearerAuth
+// @Param id path string true "Path identifier"
+// @Success 200 {file} file
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 404 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /learning-modules/{id}/file [get]
 func (h *LearningModuleHandler) File(c *gin.Context) {
 	path, fileName, err := h.service.FilePath(c.Request.Context(), c.Param("id"))
 	if err != nil {
@@ -135,6 +217,19 @@ func (h *LearningModuleHandler) File(c *gin.Context) {
 }
 
 // Delete menangani DELETE /api/v1/learning-modules, body {"ids": [...]} (soft delete).
+// @Summary Delete learning modules
+// @Description hapus banyak (soft delete), body {"ids": [...]}
+// @Tags Learning Modules
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body learningmoduledto.DeleteRequest true "Request payload"
+// @Success 200 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /learning-modules [delete]
 func (h *LearningModuleHandler) Delete(c *gin.Context) {
 	var req learningmoduledto.DeleteRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
