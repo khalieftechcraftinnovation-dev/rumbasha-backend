@@ -262,7 +262,7 @@ main() {
   current_step="Docker Compose preflight"
   log "Checking Docker and Compose configuration..."
   docker compose config --quiet
-  compose_services="$(docker compose config --services)"
+  compose_services="$(docker compose --profile tools config --services)"
   for service in backend postgres migrate; do
     printf '%s\n' "$compose_services" | grep -Fxq "$service" ||
       fail "Required Compose service '$service' is not configured."
