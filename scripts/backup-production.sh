@@ -55,6 +55,17 @@ latest_version() {
   printf '%s\n' "$highest"
 }
 
+tracked_path_is_generated_directory() {
+  case "/$1/" in
+    */vendor/*|*/node_modules/*|*/logs/*|/storage/*|*/bin/*|*/dist/*|*/cache/*)
+      return 0
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}
+
 storage_mount_is_allowed() {
   local mount_type=$1
   local mount_source=$2
@@ -224,12 +235,10 @@ main() {
       printf '[ERROR] Secret-like environment file is tracked by Git: %s\n' "$tracked_file" >&2
       unsafe_tracked_files=1
     fi
-    case "/$tracked_file/" in
-      */vendor/*|*/node_modules/*|*/logs/*|*/storage/*|*/bin/*|*/dist/*|*/cache/*)
-        printf '[ERROR] Generated/runtime directory is tracked by Git: %s\n' "$tracked_file" >&2
-        unsafe_tracked_files=1
-        ;;
-    esac
+    if tracked_path_is_generated_directory "$tracked_file"; then
+      printf '[ERROR] Generated/runtime directory is tracked by Git: %s\n' "$tracked_file" >&2
+      unsafe_tracked_files=1
+    fi
     case "$tracked_base" in
       *.exe|*.test|*.log|*.tmp|*.dump|*.backup|*.sql.gz)
         printf '[ERROR] Generated/runtime file is tracked by Git: %s\n' "$tracked_file" >&2
