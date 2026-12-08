@@ -23,10 +23,12 @@ Setiap backup tervalidasi memiliki struktur berikut:
 - `database.dump` berisi database yang dikonfigurasi untuk service `postgres`,
   dibuat dengan `pg_dump -Fc`. Password tidak ditulis ke file sementara atau
   log.
-- `storage.tar.gz` mencadangkan `/app/storage` dari bind mount production
-  `/opt/rumbasha/storage`. Script memeriksa tipe dan sumber mount aktual, serta
-  menolak source lain atau storage yang tidak memiliki file. Volume log tidak
-  dicadangkan.
+- `storage.tar.gz` mencadangkan isi `/app/storage` dari mount storage aktual.
+  Saat transisi satu kali, script menerima hanya named volume lama
+  `backend_backend_storage`; setelah deployment, script menerima bind mount
+  hanya jika sumbernya resolve tepat ke `/opt/rumbasha/storage`. Mount lain
+  ditolak. Storage kosong tetap valid dan menghasilkan arsip tar yang
+  tervalidasi. Volume log tidak dicadangkan.
 - `backup-info.txt` mencatat versi, waktu Asia/Jakarta, project, branch/commit,
   versi PostgreSQL, ukuran file, dan hasil validasi—tanpa credential.
 
@@ -52,11 +54,27 @@ sudo bash ./scripts/backup-production.sh
 Script mensyaratkan working tree bersih, branch `main`, Compose services
 `backend`, `postgres`, dan `migrate`, serta container backend dan PostgreSQL
 berstatus healthy. Preflight menggunakan `docker compose config --quiet` agar
-konfigurasi diperiksa tanpa mencetak environment berisi secret. Script juga
-memastikan `STORAGE_DIR=/app/storage` dipasang langsung dari
-`/opt/rumbasha/storage`; named volume lama atau storage kosong akan ditolak.
-Sebelum migrasi pertama dari named volume, ikuti prosedur manual di
-`DEPLOYMENT.md`; backup tidak memindahkan data secara otomatis.
+konfigurasi diperiksa tanpa mencetak environment berisi secret. Script membaca
+mount aktual container backend: selama transisi, hanya named volume
+`backend_backend_storage` yang diizinkan; sesudahnya, bind mount harus bersumber
+dari `/opt/rumbasha/storage` dan menuju `/app/storage`. Direktori storage boleh
+kosong. Backup hanya mengarsipkan mount aktual dan tidak memindahkan data
+antar-mount.
+
+### Transisi satu kali dari named volume
+
+Container backend yang masih berjalan dapat memakai named volume lama,
+sementara `docker-compose.yml` sudah menetapkan bind mount host. Sebelum
+deployment, backup akan mencadangkan isi named volume yang benar-benar sedang
+terpasang. Untuk kondisi transisi yang dikonfirmasi saat ini, named volume
+`backend_backend_storage` dan `/opt/rumbasha/storage` sama-sama kosong, jadi
+tidak ada file yang perlu disalin. Arsip storage kosong tetap valid.
+
+Deployment kemudian membuat ulang backend dengan bind mount baru. Jangan
+menghapus atau prune named volume lama; biarkan tersedia sebagai cadangan
+selama verifikasi. Jika salah satu lokasi ternyata berisi file, hentikan
+transisi otomatis dan ikuti prosedur migrasi data yang disetujui di
+`DEPLOYMENT.md` sebelum mengganti mount.
 
 Jika script gagal, jangan lanjutkan deployment. Baca pesan error, perbaiki
 prasyarat, lalu jalankan ulang. Script tidak menjalankan migration, restore,
@@ -187,7 +205,21 @@ overwrite, hentikan dan bandingkan file di staging secara manual sebelum
 mengekstrak. Pastikan ownership file tetap dapat dibaca/ditulis oleh user
 aplikasi di container; jangan mengubah permission direktori project.
 
-### 5. Verifikasi aplikasi
+### 5. Verifikasi aplikasi dan mount aktif
+
+Periksa mount container backend setelah deployment/restore:
+
+```bash
+cd /opt/rumbasha/backend
+BACKEND_ID="$(docker compose ps -q backend)"
+test -n "$BACKEND_ID"
+docker inspect --format '{{range .Mounts}}{{if eq .Destination "/app/storage"}}type={{.Type}} name={{.Name}} source={{.Source}} destination={{.Destination}}{{end}}{{end}}' "$BACKEND_ID"
+```
+
+Setelah transisi selesai, hasil yang diharapkan adalah tipe `bind`, source
+`/opt/rumbasha/storage`, dan destination `/app/storage`. Sebelum deployment,
+tipe `volume` hanya dapat diterima bila namanya `backend_backend_storage`.
+Jangan hapus volume lama sebagai bagian dari verifikasi.
 
 Setelah source, database, dan storage dipulihkan serta source sudah dibangun
 sesuai prosedur operator:

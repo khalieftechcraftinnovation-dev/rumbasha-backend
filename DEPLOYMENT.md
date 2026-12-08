@@ -181,14 +181,20 @@ sudo chown "$APP_UID:$APP_GID" /opt/rumbasha/storage
 sudo chmod 0750 /opt/rumbasha/storage
 ```
 
-**Jangan deploy perubahan mount sebelum data named volume lama disalin.**
-Compose saat ini memakai named volume `backend_storage`; menggantinya langsung
-dengan bind mount akan membuat upload lama tidak terlihat oleh container baru.
-Tidak ada pemindahan otomatis. Prosedur berikut hanya untuk migrasi pertama,
-setelah operator menyetujui maintenance window dan backup `storage.tar.gz`
-dari volume lama sudah tervalidasi. Folder host harus kosong sebelum copy; jika
-folder sudah berisi file, jangan
-mengekstrak di atasnya; hentikan dan tinjau isinya terlebih dahulu.
+**Transisi satu kali dari mount lama:** backend yang sedang berjalan masih
+menggunakan named volume `backend_backend_storage`, sedangkan Compose baru
+menggunakan bind mount `/opt/rumbasha/storage:/app/storage`. Pada kondisi yang
+sudah diperiksa untuk transisi ini, named volume dan direktori host sama-sama
+kosong, dan direktori host dimiliki UID 100/GID 101. Karena tidak ada file yang
+perlu dipindahkan, jangan jalankan prosedur copy di bawah untuk kondisi kosong.
+Backup menerima named volume lama yang tepat dan storage kosong; deploy script
+tetap membuat backup sebelum pull, build, migration, atau recreate backend.
+
+Jangan hapus atau prune named volume lama setelah beralih. Jika pemeriksaan
+sebelum deployment menemukan data pada salah satu lokasi, hentikan alur
+transisi kosong ini. Prosedur migrasi manual di bawah hanya untuk kasus
+storage berisi file; operator harus meninjau dan menyetujui penyalinan sebelum
+mengganti mount.
 
 Sebelum memperbarui checkout di VPS, jalankan backup script yang saat ini
 terpasang dan catat versi yang berhasil dibuat. Jika script tidak tersedia atau
@@ -201,8 +207,9 @@ sudo bash ./scripts/backup-production.sh
 ```
 
 Identifikasi container, image, serta UID/GID aplikasi dari Compose lama. Periksa
-output mount; prosedur ini hanya untuk mount lama bertipe `volume` di
-`/app/storage`. Pastikan host target kosong sebelum menghentikan backend:
+output mount; prosedur copy ini hanya untuk mount lama bertipe `volume` bernama
+`backend_backend_storage` di `/app/storage`. Pastikan host target kosong sebelum
+menghentikan backend:
 
 ```bash
 set -Eeuo pipefail
@@ -273,8 +280,9 @@ sudo find /opt/rumbasha/storage -type f | wc -l
 
 Hasil mount yang diharapkan adalah `bind /opt/rumbasha/storage -> /app/storage`.
 Upload percobaan non-production atau upload resmi berikutnya harus terlihat
-bertambah di hitungan file host. Backup production menolak mount yang bukan
-sumber tersebut atau storage tanpa file.
+bertambah di hitungan file host. Backup production menerima storage kosong,
+tetapi hanya menerima bind mount dengan source tersebut setelah transisi;
+sebelum transisi hanya named volume lama yang tepat diterima.
 
 Deploy manual, dari sesi SSH:
 

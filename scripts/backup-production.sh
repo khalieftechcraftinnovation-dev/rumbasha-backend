@@ -6,6 +6,7 @@ PROJECT_DIR="/opt/rumbasha/backend"
 BACKUP_ROOT="/opt/rumbasha/backups"
 STORAGE_HOST_DIR="/opt/rumbasha/storage"
 STORAGE_CONTAINER_DIR="/app/storage"
+LEGACY_STORAGE_VOLUME="backend_backend_storage"
 RETENTION_COUNT=3
 BACKUP_FORMAT="rumbasha-production-backup-v1"
 
@@ -52,6 +53,41 @@ latest_version() {
     fi
   done
   printf '%s\n' "$highest"
+}
+
+storage_mount_is_allowed() {
+  local mount_type=$1
+  local mount_source=$2
+  local mount_name=$3
+  local mount_destination=$4
+  local expected_host_dir=$5
+  local expected_legacy_volume_source=$6
+  local mount_source_real expected_source_real
+
+  [[ "$mount_destination" == "$STORAGE_CONTAINER_DIR" ]] || return 1
+  [[ -n "$mount_source" ]] || return 1
+  mount_source_real="$(realpath -e -- "$mount_source")" || return 1
+  [[ -d "$mount_source_real" && -r "$mount_source_real" && -x "$mount_source_real" ]] ||
+    return 1
+
+  case "$mount_type" in
+    bind)
+      [[ -z "$mount_name" ]] || return 1
+      [[ -d "$expected_host_dir" && ! -L "$expected_host_dir" ]] || return 1
+      [[ "$(realpath -e -- "$expected_host_dir")" == "$expected_host_dir" ]] || return 1
+      [[ -r "$expected_host_dir" && -x "$expected_host_dir" ]] || return 1
+      [[ "$mount_source_real" == "$expected_host_dir" ]]
+      ;;
+    volume)
+      [[ "$mount_name" == "$LEGACY_STORAGE_VOLUME" ]] || return 1
+      [[ -n "$expected_legacy_volume_source" ]] || return 1
+      expected_source_real="$(realpath -e -- "$expected_legacy_volume_source")" || return 1
+      [[ "$mount_source_real" == "$expected_source_real" ]]
+      ;;
+    *)
+      return 1
+      ;;
+  esac
 }
 
 backup_dir_is_valid() {
@@ -143,12 +179,13 @@ assert_healthy_service() {
 main() {
   local os compose_services repo_root branch commit project_name remote_url
   local postgres_id backend_id backend_image postgres_version
-  local storage_path storage_mounts storage_mount_source storage_mount_real storage_type storage_kb storage_first_file
+  local storage_path storage_mounts storage_mount_source storage_type storage_name
+  local storage_mount_count storage_volume_source storage_kb
   local database_bytes source_bytes storage_bytes total_bytes required_bytes free_bytes
   local latest_version_number next_version final_dir timestamp
   local source_size database_size storage_size
   local tracked_file tracked_base unsafe_tracked_files=0
-  local mount_destination mount_type mount_source
+  local mount_destination mount_type mount_source mount_name
   local -a current_versions=()
   local entry
 
@@ -231,8 +268,8 @@ main() {
   backend_image="$(docker inspect --format '{{.Config.Image}}' "$backend_id")"
   [[ -n "$backend_image" ]] || fail "Could not identify the backend image for storage inspection."
 
-  current_step="storage bind mount preflight"
-  log "Checking storage directory and Docker bind mount..."
+  current_step="storage mount preflight"
+  log "Checking storage directory and Docker mount..."
   storage_path="$(docker exec "$backend_id" sh -eu -c '
     dir=${STORAGE_DIR:-./storage}
     case "$dir" in
@@ -245,34 +282,40 @@ main() {
   [[ "$storage_path" == /* ]] || fail "Could not resolve the application's storage directory."
   [[ "$storage_path" == "$STORAGE_CONTAINER_DIR" ]] ||
     fail "Production STORAGE_DIR must resolve to $STORAGE_CONTAINER_DIR, found '$storage_path'."
-  storage_mounts="$(docker inspect --format '{{range .Mounts}}{{printf "%s|%s|%s\n" .Destination .Type .Source}}{{end}}' "$backend_id")"
+  storage_mounts="$(docker inspect --format '{{range .Mounts}}{{printf "%s|%s|%s|%s\n" .Destination .Type .Source .Name}}{{end}}' "$backend_id")"
   storage_mount_source=""
   storage_type=""
-  while IFS='|' read -r mount_destination mount_type mount_source; do
+  storage_name=""
+  storage_mount_count=0
+  while IFS='|' read -r mount_destination mount_type mount_source mount_name; do
     if [[ "$mount_destination" == "$storage_path" ]]; then
-      [[ -z "$storage_mount_source" ]] || fail "Multiple mounts target the configured storage directory."
+      storage_mount_count=$((storage_mount_count + 1))
       storage_mount_source="$mount_source"
       storage_type="$mount_type"
+      storage_name="$mount_name"
     fi
   done <<<"$storage_mounts"
-  [[ "$storage_type" == "bind" && -n "$storage_mount_source" ]] ||
-    fail "Storage must be a bind mount from $STORAGE_HOST_DIR to $STORAGE_CONTAINER_DIR."
-  [[ -d "$STORAGE_HOST_DIR" && ! -L "$STORAGE_HOST_DIR" ]] ||
-    fail "Production storage directory is missing or is a symbolic link: $STORAGE_HOST_DIR"
-  [[ "$(realpath -e -- "$STORAGE_HOST_DIR")" == "$STORAGE_HOST_DIR" ]] ||
-    fail "Production storage directory resolves outside its configured path."
-  [[ -r "$STORAGE_HOST_DIR" && -x "$STORAGE_HOST_DIR" ]] ||
-    fail "Production storage directory is not readable: $STORAGE_HOST_DIR"
-  storage_mount_real="$(realpath -e -- "$storage_mount_source")" ||
-    fail "Could not resolve Docker bind source: $storage_mount_source"
-  [[ "$storage_mount_real" == "$STORAGE_HOST_DIR" ]] ||
-    fail "Docker bind source resolves to '$storage_mount_real', expected '$STORAGE_HOST_DIR'."
-  storage_first_file="$(docker run --rm --pull=never --network none \
-    --volumes-from "$backend_id:ro" --user 0:0 --entrypoint /bin/sh "$backend_image" \
-    -eu -c 'find "$1" -type f -print -quit' _ "$storage_path")"
-  [[ -n "$storage_first_file" ]] ||
-    fail "Production storage contains no files; verify that named-volume data was migrated before deployment."
-  log "Storage bind mount confirmed: $STORAGE_HOST_DIR -> $STORAGE_CONTAINER_DIR"
+  [[ "$storage_mount_count" -eq 1 ]] ||
+    fail "Expected exactly one Docker mount at $STORAGE_CONTAINER_DIR."
+
+  storage_volume_source=""
+  if [[ "$storage_type" == "volume" ]]; then
+    [[ "$storage_name" == "$LEGACY_STORAGE_VOLUME" ]] ||
+      fail "Only the temporary legacy volume '$LEGACY_STORAGE_VOLUME' is accepted during migration."
+    storage_volume_source="$(docker volume inspect --format '{{.Mountpoint}}' "$LEGACY_STORAGE_VOLUME")" ||
+      fail "Could not inspect legacy storage volume '$LEGACY_STORAGE_VOLUME'."
+  fi
+  storage_mount_is_allowed "$storage_type" "$storage_mount_source" "$storage_name" \
+    "$storage_path" "$STORAGE_HOST_DIR" "$storage_volume_source" ||
+    fail "Unexpected storage mount: type='$storage_type', name='$storage_name', source='$storage_mount_source', destination='$storage_path'."
+  case "$storage_type" in
+    bind)
+      log "Storage bind mount confirmed: $storage_mount_source -> $STORAGE_CONTAINER_DIR"
+      ;;
+    volume)
+      log "Temporary legacy storage volume confirmed: $storage_name ($storage_mount_source) -> $STORAGE_CONTAINER_DIR"
+      ;;
+  esac
 
   current_step="disk space preflight"
   database_bytes="$(docker exec "$postgres_id" sh -eu -c '
@@ -331,7 +374,7 @@ main() {
   [[ -s "$TEMP_DIR/database.dump" ]] || fail "PostgreSQL dump is empty."
 
   current_step="storage backup"
-  log "Backing up external storage bind mount..."
+  log "Backing up mounted storage..."
   docker run --rm --pull=never --network none \
     --volumes-from "$backend_id:ro" --user 0:0 \
     --entrypoint /bin/sh "$backend_image" \
@@ -363,7 +406,9 @@ PostgreSQL version: $postgres_version
 Database dump size: $database_size bytes
 Source archive size: $source_size bytes
 Storage archive size: $storage_size bytes
-Storage bind source: $STORAGE_HOST_DIR
+Storage mount type: $storage_type
+Storage mount source: $storage_mount_source
+Storage mount name: ${storage_name:-none}
 Source archive validation: PASS
 Database dump validation: PASS
 Storage archive validation: PASS
