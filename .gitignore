@@ -30,5 +30,6 @@
 *.log
 *.tmp
 *.swp
+~$*.xlsx
 .DS_Store
 Thumbs.db

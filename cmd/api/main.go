@@ -107,6 +107,11 @@ import (
 func main() {
 	cfg := config.Load()
 
+	store := storage.NewLocal(cfg.StorageDir, cfg.AppURL)
+	if err := store.EnsureDir(); err != nil {
+		log.Fatalf("gagal menyiapkan storage: %v", err)
+	}
+
 	// JWT_SECRET wajib ada dan cukup panjang. Tanpa ini, siapa pun bisa membuat token palsu.
 	if len(cfg.JWTSecret) < 32 {
 		log.Fatal("JWT_SECRET wajib diisi di .env, minimal 32 karakter")
@@ -151,7 +156,6 @@ func main() {
 
 	// Fitur: Image Library (upload & hapus gambar). File disimpan di STORAGE_DIR/images/...
 	// File upload (gambar publik di /storage/images; PDF modul hanya lewat API wajib login).
-	store := storage.NewLocal(cfg.StorageDir, cfg.AppURL)
 	imageHandler := imagehandler.NewImageHandler(
 		imageservice.NewImageService(imagerepo.NewImageRepository(db), store),
 	)

@@ -68,7 +68,7 @@ func Load() Config {
 		Port:   getEnv("APP_PORT", "8080"),
 		AppURL: strings.TrimRight(getEnv("APP_URL", "http://localhost:"+getEnv("APP_PORT", "8080")), "/"),
 
-		StorageDir: getEnv("STORAGE_DIR", "storage"),
+		StorageDir: getEnv("STORAGE_DIR", "./storage"),
 
 		DBHost:     getEnv("DB_HOST", "localhost"),
 		DBPort:     getEnv("DB_PORT", "5432"),

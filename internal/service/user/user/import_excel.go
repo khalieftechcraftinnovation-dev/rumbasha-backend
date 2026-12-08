@@ -27,6 +27,7 @@ import (
 	"github.com/go-playground/validator/v10"
 	"github.com/xuri/excelize/v2"
 
+	"github.com/khalieftechcraftinnovation-dev/rumbasha-backend/internal/clock"
 	userdto "github.com/khalieftechcraftinnovation-dev/rumbasha-backend/internal/dto/user/user"
 	loginmodel "github.com/khalieftechcraftinnovation-dev/rumbasha-backend/internal/model/auth/login"
 	usermodel "github.com/khalieftechcraftinnovation-dev/rumbasha-backend/internal/model/user/user"
@@ -41,13 +42,13 @@ const excelSheetName = "Template"
 
 // excelHeaders adalah semua kolom template, urut sesuai file.
 var excelHeaders = []string{
-	"role", "username", "name", "password", "email", "phone", "parent_phone",
-	"branch_name", "education_level_name", "grade_name", "school_origin",
+	"role", "username", "name", "real_name", "password", "email", "phone", "parent_phone",
+	"branch_name", "education_level_name", "education_level", "grade_name", "grade", "school_origin",
 	"join_date", "end_date", "status", "date_of_birth", "target_school",
 }
 
 // requiredHeaders = kolom yang wajib ada di file (kolom lain boleh tidak ada).
-var requiredHeaders = []string{"role", "username", "name", "password", "join_date"}
+var requiredHeaders = []string{"role", "username", "phone", "branch_name"}
 
 // fieldHeader memetakan nama field request ke kolom Excel (field lain namanya sama).
 var fieldHeader = map[string]string{
@@ -156,19 +157,23 @@ func (s *UserService) CheckExcel(ctx context.Context, file io.Reader, actorRole 
 			continue
 		}
 		column, _ := excelize.ColumnNumberToName(i + 1)
+		canonical := canonicalExcelHeader(h)
 		switch {
 		case !known[h]:
 			errs.list = append(errs.list, usermodel.FieldError{Field: h, Message: "kolom tidak dikenal, gunakan template tambah user", Row: 1, Column: column})
-		case has(errs.headerIndex, h):
+		case has(errs.headerIndex, canonical):
 			errs.list = append(errs.list, usermodel.FieldError{Field: h, Message: "nama kolom kembar", Row: 1, Column: column})
 		default:
-			errs.headerIndex[h] = i
+			errs.headerIndex[canonical] = i
 		}
 	}
 	for _, h := range requiredHeaders {
 		if !has(errs.headerIndex, h) {
 			errs.list = append(errs.list, usermodel.FieldError{Field: h, Message: "kolom wajib tidak ada di baris 1", Row: 1})
 		}
+	}
+	if !has(errs.headerIndex, "name") {
+		errs.list = append(errs.list, usermodel.FieldError{Field: "real_name", Message: "kolom wajib tidak ada di baris 1", Row: 1})
 	}
 	if len(errs.list) > 0 {
 		return nil, errs.toError()
@@ -230,10 +235,14 @@ func (s *UserService) CheckExcel(ctx context.Context, file io.Reader, actorRole 
 	firstRow := map[string]int{} // username → baris pertama yang memakainya
 	for i, item := range items {
 		rowNum := dataRows[i].Number
+		passwordGenerated := cellOf(dataRows[i].Cells, errs.headerIndex, "password") == ""
 		// Tag binding (wajib, panjang, format email, panjang password, ...).
 		var vErrs validator.ValidationErrors
 		if err := validation.Struct(item); errors.As(err, &vErrs) {
 			for _, fe := range vErrs {
+				if passwordGenerated && headerOf(validation.Path(fe)) == "password" {
+					continue
+				}
 				errs.add(rowNum, headerOf(validation.Path(fe)), validation.Message(fe))
 			}
 		}
@@ -244,6 +253,15 @@ func (s *UserService) CheckExcel(ctx context.Context, file io.Reader, actorRole 
 		u := validateInput(inputs[i], "", lk, rowErrs)
 		for _, fe := range rowErrs.list {
 			errs.add(rowNum, headerOf(fe.Field), fe.Message)
+		}
+		if len([]byte(item.Password)) > 72 {
+			passwordHeader := "password"
+			message := "maksimal 72 byte"
+			if passwordGenerated {
+				passwordHeader = "name"
+				message = "password hasil dari real_name maksimal 72 byte"
+			}
+			errs.add(rowNum, passwordHeader, message)
 		}
 		if j, dup := firstRow[u.Username]; dup && u.Username != "" {
 			errs.add(rowNum, "username", fmt.Sprintf("sama dengan username di baris %d", j))
@@ -260,15 +278,40 @@ func (s *UserService) CheckExcel(ctx context.Context, file io.Reader, actorRole 
 	return imported, nil
 }
 
+// UploadExcel memvalidasi isi workbook lalu membuat semua user secara atomik.
+func (s *UserService) UploadExcel(ctx context.Context, file io.Reader, actorID, actorRole string) ([]usermodel.ListItem, error) {
+	imported, err := s.CheckExcel(ctx, file, actorRole)
+	if err != nil {
+		return nil, err
+	}
+
+	req := userdto.CreateRequest{Users: make([]userdto.CreateUserItem, 0, len(imported))}
+	for _, u := range imported {
+		req.Users = append(req.Users, userdto.CreateUserItem{
+			Role: u.Role, Username: u.Username, Name: u.Name, Password: u.Password,
+			Email: u.Email, Phone: u.Phone, ParentPhone: u.ParentPhone, SchoolOrigin: u.SchoolOrigin,
+			BranchID: u.BranchID, EducationLevelID: u.EducationLevelID, GradeID: u.GradeID,
+			Status: u.Status, JoinDate: u.JoinDate, EndDate: u.EndDate,
+			DateOfBirth: u.DateOfBirth, TargetSchool: u.TargetSchool,
+		})
+	}
+	return s.Create(ctx, req, actorID, actorRole)
+}
+
 // rowToItem mengubah 1 baris menjadi item tambah user (+ data preview). Nilai yang tidak bisa dibaca
 // (role/status tidak dikenal, nama cabang/kelas tidak ada, tanggal tidak valid) dicatat lewat addErr.
 func rowToItem(rowNum int, cell func(string) string, branches map[string]userrepo.BranchRef,
 	resolver placementResolver, addErr func(header, message string)) (userdto.CreateUserItem, usermodel.ImportedUser) {
 
+	name := strings.TrimSpace(cell("name"))
+	password := cell("password")
+	if password == "" {
+		password = defaultImportPassword(name)
+	}
 	item := userdto.CreateUserItem{
 		Username:     cell("username"),
-		Name:         cell("name"),
-		Password:     cell("password"),
+		Name:         name,
+		Password:     password,
 		Email:        optionalCell(cell("email")),
 		Phone:        optionalCell(normalizePhone(cell("phone"))),
 		ParentPhone:  optionalCell(normalizePhone(cell("parent_phone"))),
@@ -301,6 +344,10 @@ func rowToItem(rowNum int, cell func(string) string, branches map[string]userrep
 			} else {
 				addErr(d.header, "tanggal tidak valid, contoh 2026-01-15")
 			}
+		} else if item.Role == loginmodel.RoleStudent {
+			addErr(d.header, "wajib diisi untuk siswa")
+		} else {
+			*d.target = clock.TodayInJakarta(time.Now())
 		}
 	}
 	for _, d := range []struct {
@@ -314,6 +361,12 @@ func rowToItem(rowNum int, cell func(string) string, branches map[string]userrep
 				addErr(d.header, "tanggal tidak valid, contoh 2026-01-15")
 			}
 		}
+	}
+	if item.Role == loginmodel.RoleStudent && item.EndDate == nil {
+		addErr("end_date", "wajib diisi untuk siswa")
+	}
+	if item.Phone == nil {
+		addErr("phone", "wajib diisi")
 	}
 
 	imported := usermodel.ImportedUser{Row: rowNum}
@@ -341,6 +394,23 @@ func rowToItem(rowNum int, cell func(string) string, branches map[string]userrep
 	imported.BranchID, imported.EducationLevelID, imported.GradeID = item.BranchID, item.EducationLevelID, item.GradeID
 	imported.JoinDate, imported.EndDate, imported.DateOfBirth = item.JoinDate, item.EndDate, item.DateOfBirth
 	return item, imported
+}
+
+func defaultImportPassword(realName string) string {
+	return strings.ToLower(strings.Join(strings.Fields(realName), ""))
+}
+
+func canonicalExcelHeader(header string) string {
+	switch header {
+	case "real_name":
+		return "name"
+	case "education_level":
+		return "education_level_name"
+	case "grade":
+		return "grade_name"
+	default:
+		return header
+	}
 }
 
 // inputFromCreateItem mengubah item tambah user menjadi userInput (dipakai API tambah & cek Excel).

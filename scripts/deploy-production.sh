@@ -37,6 +37,14 @@ if [[ "$branch" != "main" ]]; then
   exit 1
 fi
 
+current_step="pre-deployment backup"
+if [[ ! -r scripts/backup-production.sh ]]; then
+  printf 'ERROR: scripts/backup-production.sh is missing or unreadable.\n' >&2
+  printf 'Create and verify a production backup before deploying.\n' >&2
+  exit 1
+fi
+bash ./scripts/backup-production.sh
+
 current_step="pulling latest main"
 git pull --ff-only origin main
 

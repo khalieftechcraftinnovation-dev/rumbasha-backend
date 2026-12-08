@@ -23,9 +23,28 @@ type Local struct {
 	BaseURL string // alamat publik server tanpa "/" di akhir, contoh "http://localhost:8080"
 }
 
-// NewLocal membuat Local. Folder dibuat otomatis saat file pertama disimpan.
+// NewLocal membuat Local. Panggil EnsureDir saat aplikasi mulai; Save juga membuat
+// parent direktori bila diperlukan.
 func NewLocal(dir, baseURL string) *Local {
 	return &Local{Dir: dir, BaseURL: strings.TrimRight(baseURL, "/")}
+}
+
+// EnsureDir memastikan root storage tersedia dan benar-benar berupa direktori.
+func (s *Local) EnsureDir() error {
+	if strings.TrimSpace(s.Dir) == "" {
+		return fmt.Errorf("STORAGE_DIR tidak boleh kosong")
+	}
+	if err := os.MkdirAll(s.Dir, 0o755); err != nil {
+		return fmt.Errorf("gagal menyiapkan direktori storage %q: %w", s.Dir, err)
+	}
+	info, err := os.Stat(s.Dir)
+	if err != nil {
+		return fmt.Errorf("gagal memeriksa direktori storage %q: %w", s.Dir, err)
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("path storage %q bukan direktori", s.Dir)
+	}
+	return nil
 }
 
 // Save menyimpan data ke relPath (contoh "images/question/2026/11/abc.png").

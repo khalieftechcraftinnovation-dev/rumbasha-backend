@@ -23,13 +23,17 @@ const userImportURL = "/api/v1/users/import/check"
 
 // sendUserExcel mengirim file Excel ke cek import user (multipart, field "file").
 func sendUserExcel(r *gin.Engine, fileName string, data []byte, accessToken string) *httptest.ResponseRecorder {
+	return sendUserExcelTo(r, userImportURL, fileName, data, accessToken)
+}
+
+func sendUserExcelTo(r *gin.Engine, endpoint, fileName string, data []byte, accessToken string) *httptest.ResponseRecorder {
 	body := &bytes.Buffer{}
 	writer := multipart.NewWriter(body)
 	part, _ := writer.CreateFormFile("file", fileName)
 	_, _ = part.Write(data)
 	_ = writer.Close()
 
-	req := httptest.NewRequest(http.MethodPost, userImportURL, body)
+	req := httptest.NewRequest(http.MethodPost, endpoint, body)
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 	req.Header.Set("Authorization", "Bearer "+accessToken)
 	res := httptest.NewRecorder()
@@ -111,7 +115,7 @@ func TestUsers_CekExcelValid(t *testing.T) {
 			"join_date": "46037", "end_date": "31/12/2026", "date_of_birth": "2014-02-01", "target_school": "SMPN 1"},
 		nil, // baris kosong dilewati
 		{"role": "tutor", "username": "tutor.sari", "name": "Sari Dewi", "password": "rahasia123",
-			"branch_name": "Surabaya Timur", "join_date": "2026-01-10", "status": "nonaktif"},
+			"phone": "81234567891", "branch_name": "Surabaya Timur", "join_date": "2026-01-10", "status": "nonaktif"},
 	}, nil)
 	res := sendUserExcel(r, "user.xlsx", data, admin)
 	if res.Code != http.StatusOK {
@@ -153,13 +157,13 @@ func TestUsers_CekExcelError(t *testing.T) {
 	// Kolom: A role, B username, C name, D password, ..., H branch_name, I education_level_name,
 	// J grade_name, L join_date, M end_date.
 	data := buildExcel(t, "user", []excelRow{
-		{"role": "guru besar", "username": "siswa.x", "name": "X", "password": "password123", "branch_name": "Cabang Hilang", "join_date": "2026-01-01"},
-		{"role": "admin", "username": "admin.baru", "name": "Admin", "password": "password123", "branch_name": "Surabaya Timur", "join_date": "2026-01-01"},
+		{"role": "guru besar", "username": "siswa.x", "name": "X", "password": "password123", "phone": "81234567890", "branch_name": "Cabang Hilang", "join_date": "2026-01-01"},
+		{"role": "admin", "username": "admin.baru", "name": "Admin", "password": "password123", "phone": "81234567891", "branch_name": "Surabaya Timur", "join_date": "2026-01-01"},
 		{"role": "student", "username": "siswa.y", "name": "Y", "password": "pendek", "branch_name": "Surabaya Timur",
-			"education_level_name": "SD", "grade_name": "Kelas 7", "join_date": "2026-02-01", "end_date": "2026-01-01"},
+			"phone": "81234567892", "education_level_name": "SD", "grade_name": "Kelas 7", "join_date": "2026-02-01", "end_date": "2026-01-01"},
 		{"role": "tutor", "username": "tutor.lama", "name": "Lama", "password": "password123", "branch_name": "Surabaya Timur",
-			"grade_name": "Kelas 5", "join_date": "kemarin"},
-		{"role": "tutor", "username": "SISWA.X", "name": "Kembar", "password": "password123", "branch_name": "Surabaya Timur", "join_date": "2026-01-01"},
+			"phone": "81234567893", "grade_name": "Kelas 5", "join_date": "kemarin"},
+		{"role": "tutor", "username": "SISWA.X", "name": "Kembar", "password": "password123", "phone": "81234567894", "branch_name": "Surabaya Timur", "join_date": "2026-01-01"},
 	}, nil)
 	res := sendUserExcel(r, "user.xlsx", data, admin)
 	if res.Code != http.StatusUnprocessableEntity {
@@ -194,6 +198,7 @@ func TestUsers_CekExcelError(t *testing.T) {
 			t.Errorf("%s = %q, seharusnya %q", cell, got[cell], msg)
 		}
 	}
+
 	if !strings.HasPrefix(body.Message, "File Excel berisi") {
 		t.Errorf("pesan: %q", body.Message)
 	}

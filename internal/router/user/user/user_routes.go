@@ -21,6 +21,8 @@ func Register(private *gin.RouterGroup, h *userhandler.UserHandler) {
 	private.GET("/users", adminOnly, h.List)                     // list: filter role/jenjang/kelas/cabang/status, cari
 	private.POST("/users", adminOnly, h.Create)                  // tambah 1-100 user sekaligus, body {"users": [...]}
 	private.POST("/users/import/check", adminOnly, h.CheckExcel) // cek file Excel tambah user (tidak menyimpan)
+	private.POST("/users/import", adminOnly, h.UploadExcel)     // validasi & simpan user dari Excel
+	private.GET("/users/import/template", adminOnly, h.ImportTemplate)
 	private.GET("/users/role-counts", adminOnly, h.RoleCounts)   // jumlah per role (angka tab)
 	private.GET("/users/:id", adminOnly, h.GetDetail)            // detail 1 user
 	private.PUT("/users/:id", adminOnly, h.Update)               // ubah 1 user (ganti penuh, role tetap)

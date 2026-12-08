@@ -103,11 +103,14 @@ Jalankan dari root repository dan periksa perubahan sebelum staging:
 git status
 git diff
 git add .
+git update-index --chmod=+x scripts/backup-production.sh
 git diff --cached --name-only
 git commit -m "feat: description"
 git push origin main
 ```
 
+Perintah `git update-index` memastikan bit executable tersimpan di Git meskipun
+Git di Windows tidak mendeteksi perubahan permission secara otomatis.
 Pastikan `.env`, file kunci/credential, dump database, `logs/`, dan `storage/`
 tidak masuk daftar `git diff --cached --name-only`. `.env` yang diabaikan bisa
 diverifikasi tanpa menampilkan isinya:
@@ -156,11 +159,134 @@ database pada volume baru. Untuk nilai `.env` yang mengandung `$` atau karakter
 yang ditafsirkan Compose, tulis nilainya dalam tanda petik tunggal agar tidak
 terjadi interpolasi yang tidak disengaja.
 
-Deploy manual, dari sesi SSH:
+### Direktori file upload
+
+Implementasi Go di `internal/storage/local.go` menyimpan file relatif terhadap
+root `STORAGE_DIR`; database tetap memakai path relatif dan URL/API tidak
+berubah. Untuk development Go langsung di Windows, gunakan `STORAGE_DIR=./storage`
+(default aplikasi). Folder ini diabaikan Git. Upload gambar tetap disajikan
+publik hanya melalui `/storage/images`; PDF materi tetap melalui endpoint API
+yang memeriksa autentikasi/akses.
+
+Di production, Compose menetapkan `STORAGE_DIR=/app/storage` dan bind mount
+`/opt/rumbasha/storage:/app/storage`. Log tetap di volume `backend_logs` dan
+volume PostgreSQL tidak berubah. Buat host directory dan berikan akses tulis
+hanya kepada user aplikasi di container:
 
 ```bash
+sudo install -d -m 0750 /opt/rumbasha/storage
+APP_UID="$(docker compose run --rm --no-deps --entrypoint id backend -u)"
+APP_GID="$(docker compose run --rm --no-deps --entrypoint id backend -g)"
+sudo chown "$APP_UID:$APP_GID" /opt/rumbasha/storage
+sudo chmod 0750 /opt/rumbasha/storage
+```
+
+**Jangan deploy perubahan mount sebelum data named volume lama disalin.**
+Compose saat ini memakai named volume `backend_storage`; menggantinya langsung
+dengan bind mount akan membuat upload lama tidak terlihat oleh container baru.
+Tidak ada pemindahan otomatis. Prosedur berikut hanya untuk migrasi pertama,
+setelah operator menyetujui maintenance window dan backup `storage.tar.gz`
+dari volume lama sudah tervalidasi. Folder host harus kosong sebelum copy; jika
+folder sudah berisi file, jangan
+mengekstrak di atasnya; hentikan dan tinjau isinya terlebih dahulu.
+
+Sebelum memperbarui checkout di VPS, jalankan backup script yang saat ini
+terpasang dan catat versi yang berhasil dibuat. Jika script tidak tersedia atau
+backup gagal, jangan lanjutkan migrasi:
+
+```bash
+set -Eeuo pipefail
+cd /opt/rumbasha/backend
+sudo bash ./scripts/backup-production.sh
+```
+
+Identifikasi container, image, serta UID/GID aplikasi dari Compose lama. Periksa
+output mount; prosedur ini hanya untuk mount lama bertipe `volume` di
+`/app/storage`. Pastikan host target kosong sebelum menghentikan backend:
+
+```bash
+set -Eeuo pipefail
+BACKEND_ID="$(docker compose ps -q backend)"
+test -n "$BACKEND_ID"
+docker inspect --format '{{range .Mounts}}{{printf "%s|%s|%s\n" .Destination .Type .Source}}{{end}}' "$BACKEND_ID"
+BACKEND_IMAGE="$(docker inspect --format '{{.Config.Image}}' "$BACKEND_ID")"
+APP_UID="$(docker exec "$BACKEND_ID" id -u app)"
+APP_GID="$(docker exec "$BACKEND_ID" id -g app)"
+test -n "$BACKEND_IMAGE"
+if sudo test -e /opt/rumbasha/storage; then
+  sudo test -d /opt/rumbasha/storage
+  if [ -n "$(sudo find /opt/rumbasha/storage -mindepth 1 -print -quit)" ]; then
+    echo "Storage host tidak kosong; hentikan dan tinjau sebelum menyalin."
+    exit 1
+  fi
+fi
+docker compose stop backend
+```
+
+Setelah backend berhenti, salin langsung dari volume container lama ke bind
+mount. `cp -a` mempertahankan atribut file; manifest SHA-256 memverifikasi path
+dan isi semua file sebelum lanjut. Ganti permission hanya pada direktori
+storage:
+
+```bash
+set -Eeuo pipefail
+if ! sudo test -d /opt/rumbasha/storage; then
+  sudo install -d -o root -g root -m 0700 /opt/rumbasha/storage
+fi
+docker run --rm --volumes-from "$BACKEND_ID:ro" \
+  --volume /opt/rumbasha/storage:/target --user 0:0 \
+  --entrypoint /bin/sh "$BACKEND_IMAGE" -eu -c '
+    find /app/storage -type f -print -quit | grep -q .
+    cp -a /app/storage/. /target/
+    (cd /app/storage && find . -type f -exec sha256sum {} \; | sort) >/tmp/storage-source.sha256
+    (cd /target && find . -type f -exec sha256sum {} \; | sort) >/tmp/storage-target.sha256
+    cmp -s /tmp/storage-source.sha256 /tmp/storage-target.sha256
+  '
+sudo chown -R "$APP_UID:$APP_GID" /opt/rumbasha/storage
+sudo chmod 0750 /opt/rumbasha/storage
+sudo find /opt/rumbasha/storage -type f | wc -l
+sudo du -sh /opt/rumbasha/storage
+```
+
+Jangan hapus named volume lama atau backup setelah copy. Jika harus
+menghidupkan kembali container lama, ingat bahwa ia masih menulis ke named
+volume; ulangi penyalinan dan verifikasi sebelum kembali ke bind mount. Setelah
+copy berhasil, lanjutkan deployment tanpa mengulang backup:
+
+```bash
+set -Eeuo pipefail
+cd /opt/rumbasha/backend
+git pull --ff-only origin main
+docker compose build backend
+docker compose --profile tools run --rm migrate
+docker compose up -d backend
+```
+
+Jika pull/build/migration gagal sebelum backend baru aktif, pertahankan host
+storage dan volume lama; jangan jalankan `docker compose down -v`.
+Verifikasi mount setelah container baru berjalan:
+
+```bash
+docker inspect --format '{{range .Mounts}}{{if eq .Destination "/app/storage"}}{{.Type}} {{.Source}} -> {{.Destination}}{{end}}{{end}}' "$(docker compose ps -q backend)"
+sudo find /opt/rumbasha/storage -type f | wc -l
+```
+
+Hasil mount yang diharapkan adalah `bind /opt/rumbasha/storage -> /app/storage`.
+Upload percobaan non-production atau upload resmi berikutnya harus terlihat
+bertambah di hitungan file host. Backup production menolak mount yang bukan
+sumber tersebut atau storage tanpa file.
+
+Deploy manual, dari sesi SSH:
+
+Jika baru saja mengikuti migrasi named volume di atas, gunakan perintah
+continuation di sana dan jangan ulangi backup. Blok berikut untuk deployment
+manual biasa setelah bind mount sudah aktif.
+
+```bash
+set -Eeuo pipefail
 cd /opt/rumbasha/backend
 git status
+sudo bash ./scripts/backup-production.sh
 git pull --ff-only origin main
 docker compose build backend
 docker compose --profile tools run --rm migrate
@@ -171,6 +297,11 @@ Jika `git status` menunjukkan perubahan lokal, berhenti dan tinjau perubahan itu
 secara manual. Jangan membuang perubahan dengan `reset`, `checkout`, atau
 perintah `docker compose down -v`. Jika migration gagal, jangan lanjutkan
 restart backend dan jangan otomatis menjalankan rollback.
+
+Perintah backup harus berhasil sebelum lanjut ke `git pull`, build, atau
+migration. Jika backup gagal, hentikan deployment. Script deploy otomatis di
+bawah sudah menjalankan backup satu kali sebelum `git pull`; jangan jalankan
+backup manual terlebih dahulu jika memakai script deploy otomatis.
 
 ## E. Verifikasi deployment
 
@@ -239,10 +370,11 @@ chmod +x scripts/deploy-production.sh
 ```
 
 Script memerlukan working tree bersih dan branch `main`, menarik perubahan
-dengan `--ff-only`, build image, menjalankan migration sebelum backend diganti,
-menunggu healthcheck container, lalu memeriksa `/health`. Jika migration gagal,
-script berhenti tanpa rollback. Timeout healthcheck default 60 detik dan dapat
-diubah, misalnya:
+dengan `--ff-only`, membuat backup production satu kali sebelum pull, build
+image, menjalankan migration sebelum backend diganti, menunggu healthcheck
+container, lalu memeriksa `/health`. Jika backup gagal, deployment berhenti
+sebelum pull/build/migration. Jika migration gagal, script berhenti tanpa
+rollback. Timeout healthcheck default 60 detik dan dapat diubah, misalnya:
 
 ```bash
 HEALTH_CHECK_TIMEOUT=120 ./scripts/deploy-production.sh
@@ -250,3 +382,28 @@ HEALTH_CHECK_TIMEOUT=120 ./scripts/deploy-production.sh
 
 Script tidak menampilkan nilai `.env`, membuang perubahan lokal, menghapus
 volume, atau menjalankan `docker compose down -v`.
+
+Pada aktivasi pertama, script backup belum ada di checkout VPS. Ambil script
+dari commit terbaru ke file sementara tanpa mengubah working tree, jalankan
+backup terhadap source yang sedang aktif, lalu lanjutkan deployment manual.
+Jangan jalankan deploy otomatis pada aktivasi pertama ini karena backup sudah
+dilakukan sekali:
+
+```bash
+cd /opt/rumbasha/backend
+git status
+git fetch origin main
+backup_script="$(mktemp /tmp/rumbasha-backup-production.XXXXXX.sh)"
+trap 'rm -f -- "$backup_script"' EXIT
+git show FETCH_HEAD:scripts/backup-production.sh > "$backup_script"
+chmod 700 "$backup_script"
+sudo bash "$backup_script"
+git pull --ff-only origin main
+docker compose build backend
+docker compose --profile tools run --rm migrate
+docker compose up -d backend
+```
+
+Jika backup gagal, shell berhenti dan membersihkan file sementara tanpa
+melanjutkan ke `git pull`. Pada deployment berikutnya, setelah script tersedia
+di checkout, gunakan deploy otomatis seperti biasa.

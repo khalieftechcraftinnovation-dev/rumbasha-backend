@@ -274,3 +274,70 @@ func (h *UserHandler) CheckExcel(c *gin.Context) {
 	}
 	response.Success(c, http.StatusOK, fmt.Sprintf("File valid: %d user siap disimpan", len(users)), userdto.ToImportCheckResponse(users))
 }
+
+// UploadExcel menangani POST /api/v1/users/import: validasi lalu simpan semua akun dari file Excel.
+// @Summary Upload users from Excel
+// @Description validasi dan simpan hingga 100 user dari workbook Excel
+// @Tags Users
+// @Accept multipart/form-data
+// @Produce json
+// @Security BearerAuth
+// @Param file formData file true "Excel spreadsheet (.xlsx)"
+// @Success 201 {object} response.Body
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 422 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /users/import [post]
+func (h *UserHandler) UploadExcel(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxExcelFileSize+(1<<20))
+
+	fileHeader, err := c.FormFile("file")
+	if err != nil {
+		_ = c.Error(err)
+		response.ErrorWithFields(c, http.StatusUnprocessableEntity, "Validasi gagal", []response.FieldError{
+			{Field: "file", Message: "wajib diisi (file .xlsx, maksimal 5 MB)"},
+		})
+		return
+	}
+	if !strings.HasSuffix(strings.ToLower(fileHeader.Filename), ".xlsx") || fileHeader.Size > maxExcelFileSize {
+		response.ErrorWithFields(c, http.StatusUnprocessableEntity, "Validasi gagal", []response.FieldError{
+			{Field: "file", Message: "harus file .xlsx dengan ukuran maksimal 5 MB"},
+		})
+		return
+	}
+	file, err := fileHeader.Open()
+	if err != nil {
+		h.handleError(c, err)
+		return
+	}
+	defer file.Close()
+
+	users, err := h.service.UploadExcel(c.Request.Context(), file, middleware.GetUserID(c), middleware.GetRole(c))
+	if err != nil {
+		h.handleError(c, err)
+		return
+	}
+	response.Success(c, http.StatusCreated, fmt.Sprintf("%d user berhasil diupload", len(users)), userdto.ToUserResponses(users))
+}
+
+// ImportTemplate menangani GET /api/v1/users/import/template.
+// @Summary Download user import template
+// @Description mengunduh template Excel upload user
+// @Tags Users
+// @Produce application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+// @Security BearerAuth
+// @Success 200 {file} file
+// @Failure 401 {object} response.Body
+// @Failure 403 {object} response.Body
+// @Failure 500 {object} response.Body
+// @Router /users/import/template [get]
+func (h *UserHandler) ImportTemplate(c *gin.Context) {
+	data, err := userservice.UserImportTemplate()
+	if err != nil {
+		h.handleError(c, err)
+		return
+	}
+	c.Header("Content-Disposition", `attachment; filename="template_upload_user.xlsx"`)
+	c.Data(http.StatusOK, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", data)
+}

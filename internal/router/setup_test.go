@@ -1,7 +1,7 @@
 // Helper bersama untuk semua test endpoint di folder ini.
 //
 // Test di sini menguji dari ujung ke ujung: route → middleware → handler →
-// service → repository → PostgreSQL. Memakai database DB_NAME (rumbasha); tabel data dikosongkan setiap test.
+// service → repository → PostgreSQL. Memakai database lokal DB_NAME_TEST yang dikosongkan setiap test.
 // Jalankan dengan: make test   (atau: go test -p 1 ./...)
 //
 // Catatan Go: file test selalu berakhiran _test.go, dan fungsi test

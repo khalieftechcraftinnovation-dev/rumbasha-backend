@@ -31,6 +31,17 @@ Database schema dikelola melalui pasangan migration di `migrations/`. Gunakan
 `go run ./cmd/migrate up` untuk menjalankan migration baru dan
 `go run ./cmd/migrate version` untuk memeriksa versinya.
 
+## Upload user dari Excel
+
+Admin dan super admin dapat mengunduh template lewat `GET /api/v1/users/import/template`
+dan mengunggahnya ke `POST /api/v1/users/import` sebagai multipart field `file`.
+Keduanya memakai file [template_user.xlsx](docs/Template%20Upload/template_user.xlsx).
+Header template memakai `name`, `education_level_name`, dan `grade_name` sebagai nama lama
+untuk `real_name`, `education_level`, dan `grade`. Kolom `role`, `username`, `name`,
+`phone`, dan `branch_name` wajib. Untuk siswa, jenjang, kelas, `join_date`, dan `end_date`
+wajib. Password opsional; jika kosong, password awal dibuat dari `name` dalam huruf kecil
+tanpa spasi/whitespace. Upload memvalidasi lalu menyimpan semua baris secara atomik.
+
 ## Dokumentasi API (Swagger)
 
 Swagger UI mendokumentasikan endpoint API dan dapat dibuka setelah server berjalan di
