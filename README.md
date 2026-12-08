@@ -1,36 +1,35 @@
 # Rumbasha Backend
 
-Backend API Rumbasha E-Learning dengan Go, framework [Gin](https://gin-gonic.com/), dan PostgreSQL.
+Backend API untuk platform Rumbasha E-Learning. Dibangun dengan Go 1.27.4,
+Gin, GORM, PostgreSQL, dan golang-migrate. Konfigurasi aplikasi dibaca dari
+environment variables dengan `.env` lokal opsional.
 
-## Persiapan (sekali saja)
+## Development lokal
 
-1. **Go 1.27.** Kalau `go version` masih versi lama, jalankan: `go env -w GOTOOLCHAIN=go1.27.4`
-2. **File `.env`.** Salin dari contoh, lalu isi `DB_PASSWORD` dan `JWT_SECRET` (buat dengan `openssl rand -hex 32`):
-
-   ```bash
-   cp .env.example .env
-   ```
-
-3. **Buat database** `rumbasha`: buka [scripts/db/create_database.sql](scripts/db/create_database.sql) di DBeaver (koneksi `postgres`), lalu jalankan sebagai script dengan Alt+X.
-
-4. **Buat tabel** dengan migration:
-
-   ```bash
-   make migrate-up
-   ```
-
-5. **Isi data dummy** (akun tiap role, paket, coin). Hanya untuk development, ditolak kalau `APP_ENV=production`:
+1. Pastikan Go 1.27.4 dan PostgreSQL 18 tersedia, lalu buat database lokal
+   `rumbasha` serta database test terpisah `rumbasha_test`.
+2. Salin `.env.example` ke `.env` hanya jika `.env` belum ada. Isi password
+   lokal dan `JWT_SECRET` acak minimal 32 karakter. Jangan commit `.env`.
+3. Periksa `DB_HOST=localhost`, `DB_PORT=5432`, dan `DB_NAME_TEST=rumbasha_test`.
+   Integration tests membersihkan tabel di database test tersebut.
+4. Jalankan migration dan backend:
 
    ```bash
-   make seed
+   go run ./cmd/migrate up
+   go run ./cmd/api
    ```
 
-## Menjalankan
+5. Verifikasi API di `http://localhost:8080/health`. Untuk menjalankan test:
+   `go test -p 1 ./...`.
 
-```bash
-make run                              # atau: go run ./cmd/api
-curl http://localhost:8080/health
-```
+Variabel konfigurasi yang didukung tercantum di `.env.example`; variabel
+production dan kredensial production hanya disimpan di VPS. Detail local setup,
+Git workflow, deployment Docker, troubleshooting, dan script deploy ada di
+[DEPLOYMENT.md](DEPLOYMENT.md).
+
+Database schema dikelola melalui pasangan migration di `migrations/`. Gunakan
+`go run ./cmd/migrate up` untuk menjalankan migration baru dan
+`go run ./cmd/migrate version` untuk memeriksa versinya.
 
 ## Dokumentasi API (Swagger)
 
@@ -45,7 +44,7 @@ make swagger
 | Perintah               | Fungsi                                         |
 |------------------------|------------------------------------------------|
 | `make run`             | Menjalankan API                                |
-| `make test`            | Menjalankan semua test di database `rumbasha` — **mengosongkan semua tabel data**, jalankan `make seed` setelahnya |
+| `make test`            | Menjalankan test memakai database lokal `DB_NAME_TEST` — **mengosongkan semua tabel di database test tersebut** |
 | `make vet`             | Mengecek kode yang mencurigakan                |
 | `make fmt`             | Merapikan format kode                          |
 | `make build`           | Build ke folder `bin/`                         |
@@ -66,7 +65,7 @@ Setelah `make seed`, semua akun memakai password **`password123`**. Total 162 us
 - [cmd/seed/dummy_quiz_reports.sql](cmd/seed/dummy_quiz_reports.sql): 1 event **"Tryout Demo Matematika Kelas 6"** (publish, 10 soal, 7 hari lalu 08:00-10:00 WIB) yang sudah dikerjakan semua siswa aktif Kelas 6, beserta nilai, point, dan leaderboard-nya, untuk mencoba report & leaderboard quiz. Aman dijalankan ulang.
 - [cmd/seed/dummy_daily_quizzes.sql](cmd/seed/dummy_daily_quizzes.sql): 2-6 **Daily Quiz bulan berjalan** per siswa aktif SD (soal dari bidang materi kelasnya, level bergiliran), lengkap dengan jawaban, nilai, point, dan leaderboard bulanan, untuk mencoba report & leaderboard Daily Quiz. Aman dijalankan ulang (ID dari hash siswa + bulan).
 - [cmd/seed/dummy_access_plans.sql](cmd/seed/dummy_access_plans.sql): paket akses **Basic, Pro, Ultra** (semua jenjang; akses modul tetap dibatasi jenjang akun) + akun skenario modul di tabel bawah, masing-masing dengan paket aktif (10 hari lalu s/d 20 hari lagi). Aman dijalankan ulang.
-- [cmd/seed/learning_modules.go](cmd/seed/learning_modules.go): untuk setiap bidang materi Matematika (SD & SMP), 3 modul di bab pertamanya + **file PDF dummy** (bisa dibuka) yang disimpan di `STORAGE_DIR/modules/...` mengikuti hierarki mapel: *Ringkasan Materi* (Basic, Pro, Ultra), *Latihan Soal* (Pro, Ultra), *Pembahasan Lengkap* (Ultra). Total 57 modul (45 SD, 12 SMP). File PDF lama yang tidak punya data lagi (contoh setelah `make test`) dihapus otomatis. Aman dijalankan ulang.
+- [cmd/seed/learning_modules.go](cmd/seed/learning_modules.go): untuk setiap bidang materi Matematika (SD & SMP), 3 modul di bab pertamanya + **file PDF dummy** (bisa dibuka) yang disimpan di `STORAGE_DIR/modules/...` mengikuti hierarki mapel: *Ringkasan Materi* (Basic, Pro, Ultra), *Latihan Soal* (Pro, Ultra), *Pembahasan Lengkap* (Ultra). Total 57 modul (45 SD, 12 SMP). File PDF lama yang tidak punya data lagi dihapus otomatis. Aman dijalankan ulang.
 
 Akun utama untuk dicoba:
 
@@ -119,7 +118,7 @@ internal/
   response/               Helper format JSON (sukses, error, validasi).
   database/               Koneksi PostgreSQL + runner migration.
   config/                 Membaca konfigurasi dari .env.
-  testutil/               Helper untuk test (database DB_NAME, tabel data dikosongkan).
+  testutil/               Helper test (database lokal DB_NAME_TEST, tabel dikosongkan).
 ```
 
 Setiap layer memakai path domain/fitur yang sama, misalnya `service/quiz/question/question_service.go` dan `repository/quiz/question/question_repository.go`.

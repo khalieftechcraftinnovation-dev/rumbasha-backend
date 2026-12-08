@@ -4,6 +4,7 @@ package testutil
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/joho/godotenv"
@@ -13,14 +14,11 @@ import (
 	"github.com/khalieftechcraftinnovation-dev/rumbasha-backend/internal/database"
 )
 
-// SetupTestDB menyiapkan database untuk test: database development yang sama dengan aplikasi
-// (DB_NAME di .env, contoh rumbasha).
+// SetupTestDB menyiapkan database lokal khusus untuk test (DB_NAME_TEST di .env).
 //
 // Yang dilakukan: konek → jalankan migration → KOSONGKAN semua tabel data (lihat TRUNCATE di
-// bawah). Artinya data development (akun dummy, soal, quiz, dst.) TERHAPUS setiap kali test
-// jalan; isi ulang dengan `make seed` setelah test.
-// Kalau database tidak bisa dihubungi, test di-skip (bukan gagal). Di production (APP_ENV=production)
-// test langsung dihentikan supaya data asli tidak terhapus.
+// bawah). Database DB_NAME (development) tidak digunakan dan tidak diubah.
+// Kalau database test tidak bisa dihubungi, test di-skip (bukan gagal).
 func SetupTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
@@ -32,6 +30,25 @@ func SetupTestDB(t *testing.T) *gorm.DB {
 	if cfg.IsProduction() {
 		t.Fatal("test tidak boleh dijalankan di production: test mengosongkan semua tabel (APP_ENV=production)")
 	}
+	if cfg.AppEnv != "development" {
+		t.Fatalf("test hanya boleh dijalankan dengan APP_ENV=development, bukan %q", cfg.AppEnv)
+	}
+	switch strings.ToLower(strings.TrimSpace(cfg.DBHost)) {
+	case "localhost", "127.0.0.1", "::1":
+	default:
+		t.Fatalf("test hanya boleh menggunakan PostgreSQL lokal (DB_HOST=%q)", cfg.DBHost)
+	}
+	testDBName := strings.TrimSpace(os.Getenv("DB_NAME_TEST"))
+	if testDBName == "" {
+		t.Fatal("DB_NAME_TEST wajib diisi dengan nama database test lokal (contoh: rumbasha_test)")
+	}
+	if strings.EqualFold(testDBName, cfg.DBName) {
+		t.Fatalf("DB_NAME_TEST tidak boleh sama dengan DB_NAME (%q)", cfg.DBName)
+	}
+	if !strings.HasSuffix(strings.ToLower(testDBName), "_test") {
+		t.Fatalf("DB_NAME_TEST harus berakhiran _test, bukan %q", testDBName)
+	}
+	cfg.DBName = testDBName
 	cfg.DBDebug = false
 
 	db, err := database.Connect(cfg)

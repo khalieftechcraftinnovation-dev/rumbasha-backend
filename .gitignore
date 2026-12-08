@@ -2,16 +2,29 @@
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
 
 # Build artifacts
 /bin/
+/dist/
 *.exe
 *.test
 /coverage.out
 
 # Runtime data
 /logs/
-/storage/images/
+/storage/
+*.dump
+*.backup
+*.sql.gz
+
+# Editor settings (keep shareable recommendations)
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
 
 # Temporary and OS files
 *.log

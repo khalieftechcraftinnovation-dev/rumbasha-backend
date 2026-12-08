@@ -12,8 +12,9 @@ swagger:
 build:
 	go build -o bin/ ./cmd/...
 
-# Menjalankan semua test. Memakai database DB_NAME (.env) dan MENGOSONGKAN semua tabel data;
-# setelahnya isi ulang data dummy dengan make seed. Ditolak kalau APP_ENV=production.
+# Menjalankan semua test. Memakai DB_NAME_TEST (.env) dan MENGOSONGKAN semua tabel data
+# di database lokal khusus tersebut. Ditolak kecuali host lokal, APP_ENV=development,
+# dan DB_NAME_TEST berbeda dari DB_NAME.
 # -p 1 = package dites satu per satu, supaya test tidak berebut database yang sama.
 test:
 	go test -p 1 ./...

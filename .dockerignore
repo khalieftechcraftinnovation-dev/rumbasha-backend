@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.*
+.idea
+.vscode
+bin
+dist
+logs
+storage
+*.exe
+*.test
+*.dump
+*.backup
+*.sql.gz
+docs.zip
